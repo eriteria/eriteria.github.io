@@ -146,6 +146,7 @@ sdk.start();</code></pre>
 </dl>
 <p>All of it fits on one small virtual machine, as long as you treat storage as a budget. A month of metrics and logs and a week of traces is a good start, because a trace is rarely worth much after the week it happened.</p>
 <p>If it lives in the same room as everything it watches, it has a blind spot: when the power goes, the monitoring goes with it and can't tell anyone. So have it send a regular heartbeat to an independent service outside. If the heartbeat stops, that service emails you.</p>
+<p>Now try it under pressure: <a href="../../on-call/">you're on call</a> for a small shop, and something has just broken.</p>
 <div class="go"><a href="../quick-switch/">Next: Moving a live app in under two seconds</a><a href="../">All posts</a></div>
 </article>
 </main>

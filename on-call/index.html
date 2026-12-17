@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>You're on call | Joseph John</title>
+<meta name="description" content="An online shop is in trouble. Read the graphs, logs and traces, then pick the fix. Three short incidents to play.">
+<meta property="og:title" content="You're on call">
+<meta property="og:description" content="An online shop is in trouble. Read the graphs, logs and traces, then pick the fix.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eriteria.github.io/on-call/">
+<meta property="og:image" content="https://eriteria.github.io/images/on-call.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c3a47">
+<link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top plain call">
+  <div class="in">
+    <nav aria-label="Main"><a href="../">Joseph John</a><a href="../blog/">Blog</a><a href="../#projects">Projects</a></nav>
+    <h1>You're on call</h1>
+    <p class="what">A small online shop is in trouble, and your phone is ringing. Find the cause and pick the fix. Each look costs two minutes, and a wrong fix costs more.</p>
+  </div>
+</header>
+<main class="band night">
+  <noscript><p class="in">This one needs JavaScript to run.</p></noscript>
+  <div class="in ops" id="ops">
+    <div id="shifts" role="group" aria-label="Choose an incident"></div>
+
+    <section class="alarm">
+      <div>
+        <h2 id="title" tabindex="-1">Checkout is slow</h2>
+        <p id="alert"></p>
+      </div>
+      <div class="time">
+        <output id="clock">14:07</output>
+        <p><b id="state"></b> <span id="spent"></span></p>
+      </div>
+    </section>
+
+    <div class="desk">
+      <section>
+        <h3>Look around</h3>
+        <div id="tabs" role="group" aria-label="What to look at"></div>
+        <div id="view"></div>
+        <div class="mate">
+          <svg viewBox="-46 -70 92 130" width="62" height="88" aria-hidden="true">
+            <path d="M0 -44v-16" stroke="#f3ead9" stroke-width="5"/><ellipse cy="-62" rx="34" ry="5" fill="#bfe9e2" fill-opacity=".75"/>
+            <path d="M-30 -8q-16 6 -12 24M30 -8q16 6 12 24" fill="none" stroke="#c9bda5" stroke-width="7" stroke-linecap="round"/>
+            <path d="M-12 30h24l-6 12h-12z" fill="#ff8a6b"/><rect x="-34" y="-44" width="68" height="74" rx="24" fill="#f3ead9"/>
+            <path d="M34 -20v26a24 24 0 0 1 -24 24h-14a30 30 0 0 0 26 -30v-40a24 24 0 0 1 12 20z" fill="#d9cdb5"/>
+            <rect x="-26" y="-32" width="52" height="34" rx="15" fill="#07262f"/><g class="eyes" fill="#7ee2c4"><circle cx="-10" cy="-16" r="6"/><circle cx="10" cy="-16" r="6"/></g>
+            <path class="worry" d="M-8 17h16" fill="none" stroke="#22383f" stroke-width="4" stroke-linecap="round"/><path class="smile" d="M-9 13q9 9 18 0" fill="none" stroke="#22383f" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <p id="remark" role="status"></p>
+        </div>
+      </section>
+      <section>
+        <h3>Fix it</h3>
+        <ol id="acts" aria-live="polite"></ol>
+      </section>
+    </div>
+
+    <section id="report" hidden>
+      <h2 id="total" tabindex="-1"></h2>
+      <p id="verdict"></p>
+      <div class="desk">
+        <div>
+          <h3>What happened</h3>
+          <ol id="story"></ol>
+        </div>
+        <div>
+          <h3>The cause</h3>
+          <p id="cause"></p>
+          <h3>So it doesn't happen again</h3>
+          <p id="next"></p>
+          <pre><code id="code"></code></pre>
+        </div>
+      </div>
+      <div id="done" hidden>
+        <p></p>
+        <div class="go"><a href="../#work">See my work</a><a href="../Joseph-John-DevOps-CV.pdf" download>Download CV</a><a href="../blog/watching-apps/">How metrics, logs and traces work</a></div>
+      </div>
+      <button class="btn hot" id="on" type="button">Next incident</button>
+    </section>
+    <p class="note">The shop, its incidents and all the numbers are made up. The commands are real.</p>
+  </div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
