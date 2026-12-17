@@ -38,7 +38,7 @@ return (
     .annotate(distance=Distance("location", point))
     .order_by("distance")
 )</code></pre>
-  <p>Longitude comes before latitude in that first line. Maps usually say it the other way round, so it's an easy one to get wrong.</p>
+  <p>Longitude comes before latitude in that first line, the opposite of how maps usually say it.</p>
   <p>The same address takes the usual filters too. This asks for homes under ₦100 million within 5 km of Yaba, Lagos:</p>
 <pre><code>GET /api/search/properties/
     ?lat=6.512&amp;lng=3.379&amp;radius=5
@@ -56,11 +56,11 @@ cd dreamdwelling
 cp .env.example .env
 docker compose up --build</code></pre>
 
-  <h2>What's missing</h2>
+  <h2>What's next</h2>
   <ul>
-    <li>Adding homes from the website; for now that's done in the admin</li>
-    <li>Messages to agents, and booking a visit</li>
-    <li>A production setup, because the Docker one is for development</li>
+    <li>Adding homes straight from the website</li>
+    <li>Messages to agents and booked visits</li>
+    <li>A production setup</li>
   </ul>
   <div class="go"><a href="https://github.com/eriteria/dreamdwelling">See the code on GitHub</a><a href="../#projects">Back to projects</a></div>
 </article>

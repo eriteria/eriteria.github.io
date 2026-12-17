@@ -37,13 +37,13 @@
     out = !out;
     if (out) {
       button.textContent = "Plug it back in";
-      status.textContent = "Cable out. Looking for another way…";
+      status.textContent = "Cable out. Rerouting…";
       move(OUT, 1500, swing);
       later(250, () => far.classList.add("down"));
       later(1700, () => {
         far.classList.remove("down");
         flow.classList.add("on");
-        status.textContent = "Found one. Everything is still up.";
+        status.textContent = "Rerouted. Everything is still up.";
       });
     } else {
       button.textContent = "Pull a cable";

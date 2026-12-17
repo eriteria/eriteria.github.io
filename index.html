@@ -96,10 +96,10 @@
 <section class="band mint" id="work">
   <div class="in">
     <h2>My experience</h2>
-    <p class="lead">Our developers write the apps. I build and run what those apps live on: the cloud underneath, the way code reaches it, and the alarms that tell us when something is wrong.</p>
+    <p class="lead">Our developers write the apps. I build what takes them live: the cloud they run on, the pipelines that ship them and the monitoring that keeps it all in view.</p>
     <ul class="figures">
       <li><b>&lt; 2 weeks</b>from bare servers to a tested private cloud</li>
-      <li><b>10 weeks</b>or so to bring multiple apps live on it</li>
+      <li><b>~10 weeks</b>to bring multiple apps live on it</li>
       <li><b>1.7 s</b>for the final switch of a live messaging and calling app</li>
       <li><b>25+</b>projects shipping through the same pipelines</li>
     </ul>
@@ -111,10 +111,10 @@
     <div class="story">
       <h3>A private cloud from bare servers</h3>
       <div>
-        <p>I took bare servers to a tested OpenStack cloud in under two weeks, with replicated Ceph storage, software-defined networks and GPUs for AI work.</p>
+        <p>I built a tested OpenStack cloud in under two weeks, with replicated Ceph storage, software-defined networks and GPUs for AI work.</p>
         <ul>
-          <li>Development, staging, production and AI environments are all written as code with OpenTofu and Ansible, so any change can be reviewed first</li>
-          <li>A second storage tier for bulk data, plus a clean-up, took the main storage from 75% to 36% full in one day</li>
+          <li>Wrote the development, staging, production and AI environments as code with OpenTofu and Ansible, so every change can be reviewed</li>
+          <li>Added a second storage tier for bulk data and cut the use of the main storage by half in one day</li>
         </ul>
       </div>
     </div>
@@ -122,10 +122,10 @@
     <div class="story">
       <h3>Live apps moved, data and all</h3>
       <div>
-        <p>Multiple apps went live on the new platform in about ten weeks. Most came from ageing servers and brought their live data with them.</p>
+        <p>I brought multiple apps live on the new platform in about ten weeks, most of them with their live data.</p>
         <ul>
-          <li>For a messaging and calling app that people were using, I kept the new site in constant sync with the old one, scripted the checks and tested the way back. The final switch took 1.7 seconds</li>
-          <li>I moved the organisation's GitLab across as well, and upgraded it</li>
+          <li>Moved a live messaging and calling app with continuous data sync and scripted checks. The final switch took just 1.7 seconds</li>
+          <li>Moved and upgraded the organisation's GitLab, home to the team's code</li>
         </ul>
       </div>
     </div>
@@ -133,17 +133,17 @@
     <div class="story wide">
       <h3>One road to production</h3>
       <div>
-        <p>More than 25 projects now share the same GitLab pipelines. The image that passed on staging is the one that goes to production.</p>
+        <p>I created the GitLab pipelines that more than 25 projects now ship through. Every production release is tested, scanned, approved and backed up on the way.</p>
         <ol class="road" aria-label="The steps from a push to production">
-          <li>Push</li><li>Test</li><li>Security scan</li><li>Staging</li><li class="stop">One person approves</li><li>Copy the database</li><li class="end">Production</li>
+          <li>Push</li><li>Test</li><li>Security scan</li><li>Staging</li><li class="stop">Approval</li><li>Backup</li><li class="end">Production</li>
         </ol>
-        <p class="back">If the deploy fails, it rolls back on its own.</p>
+        <p class="back">The exact build proven on staging is the one that goes live, with automatic rollback built in.</p>
       </div>
     </div>
 
     <div class="story">
-      <h3>Phone apps too</h3>
-      <div><p>iOS and Android builds go out to TestFlight and Google Play from the pipeline, with a Mac set up to do the iOS builds.</p></div>
+      <h3>Mobile releases, automated</h3>
+      <div><p>I automated iOS and Android releases to TestFlight and Google Play, with a dedicated Mac for the iOS builds.</p></div>
     </div>
 
     <div class="story">
@@ -152,16 +152,16 @@
     </div>
 
     <div class="story">
-      <h3>Knowing before people complain</h3>
+      <h3>Everything in view</h3>
       <div>
-        <p>Metrics, logs, traces, uptime checks and alerts cover the servers and the apps. A separate check watches from outside, in case the whole site goes quiet.</p>
-        <ul><li>Management now gets measured uptime in the weekly report</li></ul>
+        <p>I built the monitoring that covers every server and the apps on them: metrics, logs, traces, uptime checks and alerts, plus an independent check from outside.</p>
+        <ul><li>Gave management measured uptime figures in the weekly report</li></ul>
       </div>
     </div>
 
     <div class="story">
-      <h3>Ready for the next power cut</h3>
-      <div><p>I led the recovery after data-centre power cuts and wrote the runbook for the next one. Then we tested it on purpose: in planned reboot drills, the machines came back without anyone touching them.</p></div>
+      <h3>Built to bounce back</h3>
+      <div><p>I wrote the data centre's recovery runbook and proved it with planned reboot drills, where the machines came back on their own.</p></div>
     </div>
 
     <div class="story">
@@ -179,7 +179,7 @@
       <li><h3>Private cloud</h3><p>From bare servers to a running platform<small>OpenStack, Ceph</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
       <li><h3>Infrastructure as code</h3><p>Environments you can review and rebuild<small>OpenTofu, Ansible</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
       <li><h3>CI/CD</h3><p>Pipelines that test, scan, deploy and roll back web and mobile apps<small>GitLab CI, Docker</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
-      <li><h3>Migrations</h3><p>Live systems moved with their data, a rehearsed switch and a way back</p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>Migrations</h3><p>Live systems moved with their data and a rehearsed switch</p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
       <li><h3>Single sign-on</h3><p>One login across apps, with two-step verification and passkeys<small>Keycloak</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
       <li><h3>Monitoring</h3><p>Metrics, logs, traces and useful alerts<small>Prometheus, Grafana, Loki, Tempo</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
       <li><h3>Backend development</h3><p>APIs and internal tools<small>Python, Django, Flask</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
@@ -207,7 +207,7 @@
       <div>
         <h3>Clynepaper CRM</h3>
         <p>I designed and built the company's CRM from scratch. It replaced paper records and manual Excel work for about 50 staff, and covered stock, waybills, invoices, payments, returns and sales reports.</p>
-        <p class="with">TypeScript, Next.js, Node.js, PostgreSQL, Docker. The code is private.</p>
+        <p class="with">TypeScript, Next.js, Node.js, PostgreSQL, Docker</p>
       </div>
       <div>
         <h3>Chat app</h3>
