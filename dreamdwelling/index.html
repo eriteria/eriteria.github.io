@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How DreamDwelling finds homes near you | Joseph John</title>
+<meta name="description" content="How a small real-estate website for Nigeria searches by distance, and how its sample homes ended up on real streets.">
+<meta property="og:title" content="How DreamDwelling finds homes near you">
+<meta property="og:description" content="Searching by distance with PostGIS, and putting sample homes on real streets.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://eriteria.github.io/dreamdwelling/">
+<meta property="og:image" content="https://eriteria.github.io/images/share.png">
+<meta name="theme-color" content="#0c3a47">
+<link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <nav aria-label="Main"><a href="../">Joseph John</a><a href="../#projects">Projects</a><a href="https://github.com/eriteria/dreamdwelling">Code</a></nav>
+    <h1>How DreamDwelling finds homes near you</h1>
+    <p class="what">A real-estate website for Nigeria that searches by distance, filled with made-up homes on real streets.</p>
+  </div>
+</header>
+<main>
+<figure class="shot">
+  <img src="../images/map.webp" width="1280" height="860" alt="DreamDwelling showing homes for sale on a map of Lekki, Lagos">
+  <figcaption>Homes in Lekki, with one opened from its pin. Map © Mapbox © OpenStreetMap</figcaption>
+</figure>
+<article>
+  <p>When you look for a home, the question is usually "what is there near work?", and a list sorted by price can't answer it. DreamDwelling puts the homes on a map and lets the database work out the distances.</p>
+
+  <h2>The database does the measuring</h2>
+  <p>Each home has a position stored in PostGIS, which adds maps and distances to PostgreSQL. You give the API a point and a radius. It keeps the homes inside the circle, then sorts them with the nearest first:</p>
+<pre><code>point = Point(lng, lat, srid=4326)
+return (
+    queryset.filter(location__distance_lte=(point, D(km=radius)))
+    .annotate(distance=Distance("location", point))
+    .order_by("distance")
+)</code></pre>
+  <p>Longitude comes before latitude in that first line. Maps usually say it the other way round, so it's an easy one to get wrong.</p>
+  <p>The same address takes the usual filters too. This asks for homes under ₦100 million within 5 km of Yaba, Lagos:</p>
+<pre><code>GET /api/search/properties/
+    ?lat=6.512&amp;lng=3.379&amp;radius=5
+    &amp;max_price=100000000</code></pre>
+
+  <h2>Made-up homes, real streets</h2>
+  <p>A map is only convincing when the pins are in believable places. Random points would put some homes in a lagoon and others in empty bush.</p>
+  <p>So the sample homes start from real residential streets in OpenStreetMap, across Lagos, Abuja, Port Harcourt, Ibadan, Enugu and Kano. The house numbers, prices and agents are invented. There are 101 homes, and they are the same on every fresh start, so a bug that shows up once can be found again.</p>
+  <p>Prices follow the area: a flat in Ikoyi costs more than a similar one in Yaba. A year's rent is about 4% of what the home would sell for.</p>
+
+  <h2>One command to run it</h2>
+  <p>Docker Compose starts the database, the API and the website together, and fills the database the first time. Every pull request runs the tests for both halves, along with linting, type checks and a production build.</p>
+<pre><code>git clone https://github.com/eriteria/dreamdwelling.git
+cd dreamdwelling
+cp .env.example .env
+docker compose up --build</code></pre>
+
+  <h2>What's missing</h2>
+  <ul>
+    <li>Adding homes from the website; for now that's done in the admin</li>
+    <li>Messages to agents, and booking a visit</li>
+    <li>A production setup, because the Docker one is for development</li>
+  </ul>
+  <div class="go"><a href="https://github.com/eriteria/dreamdwelling">See the code on GitHub</a><a href="../#projects">Back to projects</a></div>
+</article>
+</main>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joseph John, DevOps Engineer</title>
+<meta name="description" content="DevOps Engineer in Abuja, Nigeria. I build private clouds, CI/CD pipelines and the occasional web app.">
+<meta property="og:title" content="Joseph John, DevOps Engineer">
+<meta property="og:description" content="I build private clouds, CI/CD pipelines and the occasional web app.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eriteria.github.io/">
+<meta property="og:image" content="https://eriteria.github.io/images/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c3a47">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="in">
+    <nav aria-label="Main">
+      <a href="#work">My work</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#experience">Experience</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="say">
+      <h1>Joseph John</h1>
+      <p class="role">DevOps Engineer at NCCC, Abuja</p>
+      <p class="what">I take applications from a developer's laptop to production and keep them running.</p>
+      <div class="btns">
+        <button class="btn hot" id="pull" type="button">Pull a cable</button>
+        <a class="btn" href="https://github.com/eriteria">GitHub</a>
+        <a class="btn" href="https://www.linkedin.com/in/josephjohn-ali/">LinkedIn</a>
+      </div>
+      <p id="status" role="status">Go on, see what happens.</p>
+    </div>
+  </div>
+
+  <svg class="racks" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Three server racks joined by coloured network cables">
+    <defs>
+      <symbol id="server" width="220" height="54" viewBox="0 0 220 54">
+        <rect width="220" height="54" rx="6" fill="#17606d"/><rect width="220" height="4" rx="2" fill="#3a7e8a"/>
+        <path d="M24 18v18M38 18v18M52 18v18M66 18v18M80 18v18M94 18v18M108 18v18" stroke="#0c3a47" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="152" cy="27" r="6.5" fill="var(--led)"/><circle class="blink" cx="174" cy="27" r="6.5" fill="var(--led)"/><circle cx="196" cy="27" r="6.5" fill="#ffd166"/>
+      </symbol>
+      <symbol id="disks" width="220" height="88" viewBox="0 0 220 88">
+        <rect width="220" height="88" rx="6" fill="#17606d"/><rect width="220" height="4" rx="2" fill="#3a7e8a"/>
+        <g fill="#0c3a47"><rect x="16" y="16" width="38" height="58" rx="4"/><rect x="66" y="16" width="38" height="58" rx="4"/><rect x="116" y="16" width="38" height="58" rx="4"/><rect x="166" y="16" width="38" height="58" rx="4"/></g>
+        <path d="M25 63h20M75 63h20M175 63h20" stroke="var(--led)" stroke-width="5" stroke-linecap="round"/><path class="blink" d="M125 63h20" stroke="var(--led)" stroke-width="5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="patch" width="220" height="70" viewBox="0 0 220 70">
+        <rect width="220" height="70" rx="6" fill="#f3ead9"/>
+        <g fill="#22383f"><rect x="20" y="23" width="24" height="24" rx="3"/><rect x="56" y="23" width="24" height="24" rx="3"/><rect x="92" y="23" width="24" height="24" rx="3"/><rect x="128" y="23" width="24" height="24" rx="3"/><rect x="164" y="23" width="24" height="24" rx="3"/></g>
+      </symbol>
+      <symbol id="frame" width="300" height="700" viewBox="0 0 300 700">
+        <rect width="300" height="700" fill="#07262f"/><rect width="260" height="700" fill="#1c7282"/><rect x="13" width="234" height="700" fill="#12525f"/>
+      </symbol>
+    </defs>
+
+    <g class="rack" transform="translate(30)">
+      <use href="#frame"/>
+      <use href="#disks" x="20" y="-20"/><use href="#server" x="20" y="82"/><use href="#patch" x="20" y="150"/><use href="#server" x="20" y="234"/><use href="#disks" x="20" y="302"/><use href="#server" x="20" y="404"/><use href="#patch" x="20" y="472"/><use href="#server" x="20" y="556"/><use href="#disks" x="20" y="624"/>
+    </g>
+    <g class="rack" transform="translate(320)">
+      <use href="#frame"/>
+      <use href="#server" x="20" y="-8"/><use href="#patch" x="20" y="60"/><use href="#server" x="20" y="144"/><use href="#disks" x="20" y="212"/><use href="#patch" x="20" y="314"/><use href="#server" x="20" y="398"/><use href="#disks" x="20" y="466"/><use href="#server" x="20" y="568"/><use href="#patch" x="20" y="636"/>
+    </g>
+    <g class="rack" id="far" transform="translate(610)">
+      <use href="#frame"/>
+      <use href="#disks" x="20" y="-40"/><use href="#server" x="20" y="62"/><use href="#patch" x="20" y="130"/><use href="#disks" x="20" y="214"/><use href="#server" x="20" y="316"/><use href="#patch" x="20" y="384"/><use href="#server" x="20" y="468"/><use href="#disks" x="20" y="536"/><use href="#server" x="20" y="638"/>
+    </g>
+
+    <g class="shade"><path d="M154 185C154 400 408 320 408 95"/><path d="M226 185C226 360 372 500 372 349"/><path d="M516 349C516 560 698 600 698 419"/></g>
+    <g fill="none">
+      <path class="cable" stroke="#ffd166" d="M154 185C154 400 408 320 408 95"/>
+      <path class="cable" stroke="#7ee2c4" d="M226 185C226 360 372 500 372 349"/>
+      <path class="cable" stroke="#7ee2c4" d="M516 349C516 560 698 600 698 419"/>
+      <path class="flow" id="flow" d="M516 349C516 560 698 600 698 419"/>
+    </g>
+    <g fill="#ffd166"><rect x="143" y="168" width="22" height="32" rx="5"/><rect x="397" y="78" width="22" height="32" rx="5"/></g>
+    <g fill="#7ee2c4"><rect x="215" y="168" width="22" height="32" rx="5"/><rect x="361" y="332" width="22" height="32" rx="5"/><rect x="505" y="332" width="22" height="32" rx="5"/><rect x="687" y="402" width="22" height="32" rx="5"/></g>
+
+    <g id="loose">
+      <path class="shade" id="wireShade" d="M480 95C480 330 662 390 662 165"/>
+      <path class="cable" id="wire" stroke="#ff8a6b" d="M480 95C480 330 662 390 662 165"/>
+      <rect x="469" y="78" width="22" height="32" rx="5" fill="#ff8a6b"/>
+      <g id="plug" transform="translate(662 165)"><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#ff8a6b"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#ffd166" stroke-width="3"/></g>
+    </g>
+  </svg>
+</header>
+
+<main>
+<section class="band mint" id="work">
+  <div class="in">
+    <h2>What I've built at NCCC</h2>
+    <p class="lead">Our developers write the apps. I build and run what those apps live on: the cloud underneath, the way code reaches it, and the alarms that tell us when something is wrong.</p>
+    <ul class="figures">
+      <li><b>&lt; 2 weeks</b>from bare servers to a tested private cloud</li>
+      <li><b>10 weeks</b>or so to bring multiple apps live on it</li>
+      <li><b>1.7 s</b>for the final switch of a live messaging and calling app</li>
+      <li><b>25+</b>projects shipping through the same pipelines</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <div class="story">
+      <h3>A private cloud from bare servers</h3>
+      <div>
+        <p>I took bare servers to a tested OpenStack cloud in under two weeks, with replicated Ceph storage, software-defined networks and GPUs for AI work.</p>
+        <ul>
+          <li>Development, staging, production and AI environments are all written as code with OpenTofu and Ansible, so any change can be reviewed first</li>
+          <li>A second storage tier for bulk data, plus a clean-up, took the main storage from 75% to 36% full in one day</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="story">
+      <h3>Live apps moved, data and all</h3>
+      <div>
+        <p>Multiple apps went live on the new platform in about ten weeks. Most came from ageing servers and brought their live data with them.</p>
+        <ul>
+          <li>For a messaging and calling app that people were using, I kept the new site in constant sync with the old one, scripted the checks and tested the way back. The final switch took 1.7 seconds</li>
+          <li>I moved the organisation's GitLab across as well, and upgraded it</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="story wide">
+      <h3>One road to production</h3>
+      <div>
+        <p>More than 25 projects now share the same GitLab pipelines. The image that passed on staging is the one that goes to production.</p>
+        <ol class="road" aria-label="The steps from a push to production">
+          <li>Push</li><li>Test</li><li>Security scan</li><li>Staging</li><li class="stop">One person approves</li><li>Copy the database</li><li class="end">Production</li>
+        </ol>
+        <p class="back">If the deploy fails, it rolls back on its own.</p>
+      </div>
+    </div>
+
+    <div class="story">
+      <h3>Phone apps too</h3>
+      <div><p>iOS and Android builds go out to TestFlight and Google Play from the pipeline, with a Mac set up to do the iOS builds.</p></div>
+    </div>
+
+    <div class="story">
+      <h3>One sign-in for everything</h3>
+      <div><p>I rolled out single sign-on with Keycloak across internal tools and apps. It has two-step verification and passkeys, and each department sees the apps it needs.</p></div>
+    </div>
+
+    <div class="story">
+      <h3>Knowing before people complain</h3>
+      <div>
+        <p>Metrics, logs, traces, uptime checks and alerts cover the servers and the apps. A separate check watches from outside, in case the whole site goes quiet.</p>
+        <ul><li>Management now gets measured uptime in the weekly report</li></ul>
+      </div>
+    </div>
+
+    <div class="story">
+      <h3>Ready for the next power cut</h3>
+      <div><p>I led the recovery after data-centre power cuts and wrote the runbook for the next one. Then we tested it on purpose: in planned reboot drills, the machines came back without anyone touching them.</p></div>
+    </div>
+
+    <div class="story">
+      <h3>A head start for new projects</h3>
+      <div><p>I wrote the team's standard for new projects and a generator to go with it. It creates a .NET, Node, Laravel or Python project with its pipeline and sign-in already working.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band field" id="skills">
+  <div class="in">
+    <h2>What I can do</h2>
+    <p class="lead">I came to DevOps through IT support, networking and web development, so I can follow a problem from the cable to the code.</p>
+    <ul class="units">
+      <li><h3>Private cloud</h3><p>From bare servers to a running platform<small>OpenStack, Ceph</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>Infrastructure as code</h3><p>Environments you can review and rebuild<small>OpenTofu, Ansible</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>CI/CD</h3><p>Pipelines that test, scan, deploy and roll back web and mobile apps<small>GitLab CI, Docker</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>Migrations</h3><p>Live systems moved with their data, a rehearsed switch and a way back</p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>Single sign-on</h3><p>One login across apps, with two-step verification and passkeys<small>Keycloak</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>Monitoring</h3><p>Metrics, logs, traces and useful alerts<small>Prometheus, Grafana, Loki, Tempo</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+      <li><h3>Backend development</h3><p>APIs and internal tools<small>Python, Django, Flask</small></p><span class="leds" aria-hidden="true"><i></i><i></i><i></i></span></li>
+    </ul>
+    <img class="tools" src="images/tools.svg" width="620" height="168" loading="lazy" alt="Logos: Linux, Docker, Ansible, GitLab, Prometheus, Grafana, Nginx, PostgreSQL, Redis, RabbitMQ, Python, Django, Flask, Bash">
+  </div>
+</section>
+
+<section class="band" id="projects">
+  <div class="in">
+    <h2>Apps I've built</h2>
+    <div class="main">
+      <figure>
+        <a href="dreamdwelling/"><img src="images/map.webp" width="1280" height="860" alt="DreamDwelling showing homes for sale on a map of Lekki, Lagos"></a>
+        <figcaption>The homes are made up. The streets are real. Map © Mapbox © OpenStreetMap</figcaption>
+      </figure>
+      <div>
+        <h3>DreamDwelling</h3>
+        <p>A real-estate website for Nigeria where you look for homes on a map. Ask for homes within 5 km of a place and it lists the nearest first.</p>
+        <p class="with">Django, PostGIS, Next.js, Docker</p>
+        <div class="go"><a href="dreamdwelling/">Read how it works</a><a href="https://github.com/eriteria/dreamdwelling">See the code</a></div>
+      </div>
+    </div>
+    <div class="more">
+      <div>
+        <h3>Clynepaper CRM</h3>
+        <p>I designed and built the company's CRM from scratch. It replaced paper records and manual Excel work for about 50 staff, and covered stock, waybills, invoices, payments, returns and sales reports.</p>
+        <p class="with">TypeScript, Next.js, Node.js, PostgreSQL, Docker. The code is private.</p>
+      </div>
+      <div>
+        <h3>Chat app</h3>
+        <p>A chat app where messages arrive in real time.</p>
+        <p class="with">Django Channels</p>
+        <div class="go"><a href="https://github.com/eriteria/my-chat-app">See the code</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band field" id="experience">
+  <div class="in">
+    <h2>Experience</h2>
+    <ul class="jobs">
+      <li><div><h3>NCCC</h3><p class="when">November 2025 to now</p></div><p>DevOps Engineer. I build and run the platform our applications live on. <a href="#work">See the work</a></p></li>
+      <li><div><h3>Clynepaper</h3><p class="when">February to November 2025</p></div><p>IT Support Staff / Software Developer. Built the CRM, and supported staff with Windows, application and network problems.</p></li>
+      <li><div><h3>ECOWAS Commission</h3><p class="when">January 2024 to January 2025</p></div><p>IT Support Assistant / Junior Network Engineer. Supported staff across departments and regional offices, and looked after Active Directory and Microsoft 365.</p></li>
+      <li><div><h3>IHS Towers</h3><p class="when">May to August 2022</p></div><p>Network Operations Intern. Watched over network mast sites and responded to alerts.</p></li>
+      <li><div><h3>Khemsafe</h3><p class="when">September to October 2021</p></div><p>Computer Technician / Network Administrator Intern. Made custom Windows images so new machines were set up the same way.</p></li>
+      <li><div><h3>Covenant University</h3><p class="when">2018 to 2023</p></div><p>B.Eng in Computer Engineering.</p></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="band" id="contact">
+  <div class="in">
+    <h2>Say hello</h2>
+    <div class="go">
+      <a href="https://www.linkedin.com/in/josephjohn-ali/">LinkedIn</a>
+      <a href="https://github.com/eriteria">GitHub</a>
+      <a href="https://www.instagram.com/iam.josephjohn">Instagram</a>
+    </div>
+    <p>Message me on LinkedIn. Away from work I'm into electronics, sound and music.</p>
+  </div>
+</footer>
+
+<script src="cable.js"></script>
+</body>
+</html>
