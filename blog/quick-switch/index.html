@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moving a live app in 1.7 seconds | Joseph John</title>
-<meta name="description" content="Move the data first, keep both sides in step, and the switch itself becomes the small part.">
+<meta name="description" content="PostgreSQL triggers, a replay queue and an nginx reload, plus the ID counters that made me do it twice.">
 <meta property="og:title" content="Moving a live app in 1.7 seconds">
-<meta property="og:description" content="Move the data first, keep both sides in step, and the switch itself becomes the small part.">
+<meta property="og:description" content="PostgreSQL triggers, a replay queue and an nginx reload, plus the ID counters that made me do it twice.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://eriteria.github.io/blog/quick-switch/">
 <meta property="og:image" content="https://eriteria.github.io/images/blog/switch.png">
@@ -20,34 +20,36 @@
   <div class="in">
     <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
     <h1>Moving a live app in 1.7 seconds</h1>
-    <p class="what">Move the data first, keep both sides in step, and the switch itself becomes the small part.</p>
+    <p class="what">PostgreSQL triggers, a replay queue and an nginx reload, plus the ID counters that made me do it twice.</p>
   </div>
 </header>
 <main>
 <figure class="shot"><img src="../../images/blog/switch.svg" width="800" height="450" alt="A stopwatch between two server racks joined by a cable"></figure>
 <article>
 <p class="when">December 2026</p>
-<p>People message and call each other on this app all day. It had to move to our new cloud, with its database and its files, and a long maintenance window was off the table.</p>
-<p>So I turned the job around. The data would move first, while everyone kept working. The switch would come last: nginx, at the front door, starts sending people to the new home.</p>
+<p>People message and call each other on this app all day. It had to move to our new cloud, with its PostgreSQL database and its files, and a long maintenance window was off the table.</p>
+<p>So the data moved first, while everyone kept working. Every write on the old database was replayed on the new one in under a second. The switch came last: stop the old app, drain the queue, fix the ID counters, and let nginx send the traffic to the new server.</p>
 
-<h2>Be the one who switches</h2>
-<p>Here's the whole idea in miniature. Send some messages, stop the worker, send a few more, start it again. When you're happy, make the switch. It takes as long as the real one did, step by step.</p>
+<h2>Make the switch yourself</h2>
+<p>Send some messages, stop the worker, send a few more, then start it again. The switch takes as long as the real one did, step by step.</p>
 <div class="demo" id="sync">
   <div class="sides">
-    <div><h3>Old home <b id="oldCount">3</b></h3><ol id="old"></ol></div>
-    <div><h3>The list <b id="listCount">0</b></h3><ol id="list"></ol></div>
-    <div><h3>New home <b id="newCount">3</b></h3><ol id="new"></ol></div>
+    <div><h3>Old database <b id="oldCount">3</b></h3><ol id="old"></ol></div>
+    <div><h3>Queue <b id="listCount">0</b></h3><ol id="list"></ol></div>
+    <div><h3>New database <b id="newCount">3</b></h3><ol id="new"></ol></div>
   </div>
   <p><button class="btn hot" id="send" type="button">Send a message</button> <button class="btn" id="worker" type="button">Stop the worker</button></p>
-  <p class="tell" id="tell" role="status">The first copy is done, so both homes match.</p>
-  <ol id="steps"><li>Old app stops <small>0.3 s</small></li><li>Last changes arrive <small>0.6 s</small></li><li>ID counters checked <small>1.5 s</small></li><li>nginx sends everyone to the new home <small>1.7 s</small></li></ol>
+  <p class="tell" id="tell" role="status">The first copy is done, so both databases match.</p>
+  <ol id="steps"><li>Old app stops <small>0.3 s</small></li><li>Queue is empty <small>0.6 s</small></li><li>ID counters checked <small>1.5 s</small></li><li>nginx forwards to the new server <small>1.7 s</small></li></ol>
   <p><button class="btn" id="go" type="button">Make the switch</button> <output id="clock">0.0 s</output></p>
 </div>
 <p class="note">These are the measured times of the final switch. The messages are made up.</p>
 
-<h2>Catch every write where it happens</h2>
-<p>The order matters here. The list of changes starts first, and only then do you copy the database. Our copy took under a minute, and anything written during it was already on the list.</p>
-<p>A small trigger on each table does the writing, in the same transaction as the change itself. This is the idea, simplified:</p>
+<h2>Why not logical replication?</h2>
+<p>PostgreSQL can stream its own changes, and that was my first plan. It needs <code>wal_level=logical</code>, a server setting that takes a restart, and I only had the app's own login on the old database. Triggers need nothing more than owning the tables.</p>
+
+<h2>Capture each write in its own transaction</h2>
+<p>An <code>AFTER</code> trigger on every table writes each change to a queue table. Simplified:</p>
 <pre><code>CREATE FUNCTION sync.capture() RETURNS trigger AS $$
 BEGIN
   INSERT INTO sync.changes (table_name, operation, row_data)
@@ -55,47 +57,88 @@ BEGIN
   RETURN NULL;
 END
 $$ LANGUAGE plpgsql;</code></pre>
-<p>Being in the same transaction is the whole trick. If the app's write is saved, its entry is on the list. If the write is undone, the entry goes with it. The app needs no changes at all.</p>
-<p>A worker reads the list, plays each change on the new database, and crosses it off only once it has landed. It ran less than a second behind.</p>
+<p>The queue entry is part of the app's own transaction. If the write commits, the entry exists. If it rolls back, the entry is gone too. The app needed no changes, and the cost was about 18 microseconds per row on staging.</p>
+<p>The order matters: triggers first, then the copy. Ours took under a minute, and anything written during it was already in the queue.</p>
+
+<h2>Replay without losing or repeating anything</h2>
+<p>A worker moves the queue across in batches. What makes it safe is the order of the last two steps:</p>
+<pre><code>rows = old.read("SELECT * FROM sync.changes ORDER BY id LIMIT 500")
+
+with new.transaction():
+    new.load("sync.incoming", rows)
+    new.run("SELECT sync.apply_incoming()")
+
+# only once the new database has committed
+old.run("DELETE FROM sync.changes WHERE id = ANY(%s)", ids(rows))</code></pre>
+<p>If the worker dies before the commit, nothing happened and it reads the same rows again. If it dies between the commit and the delete, it also reads them again, but the new database remembers which IDs it has applied and skips them.</p>
+<p>Three details earned their place:</p>
+<ul>
+  <li><b>No "last ID seen".</b> Transactions can commit out of order, so a lower ID may appear after a higher one. Deleting exactly the rows that were applied means none of them is skipped.</li>
+  <li><b>Upserts.</b> With <code>INSERT … ON CONFLICT DO UPDATE</code>, a row that already arrived in the first copy can be replayed safely.</li>
+  <li><b><code>session_replication_role = replica</code></b> during the replay. It turns off foreign-key checks and the new database's own triggers, so nothing fires twice.</li>
+</ul>
 
 <h2>Try hard to break it</h2>
-<p>Before it went near real data, I attacked it on my own machine: ten busy sessions writing at once while I killed the worker 10 times, crashed it 20 times at the worst possible moment and cut the network.</p>
+<p>Before it went near real data, I ran ten sessions writing at once on my own machine. Meanwhile I killed the worker 10 times, crashed it 20 times between the commit and the delete, and cut the network.</p>
 <p class="three"><span><b>0</b> tables different at the end</span></p>
-<p>Then came a rehearsal on staging, with the app's real tables. Every row travelled through the list, and both sides matched.</p>
-
-<h2>Compare, then compare again</h2>
-<p>Every table was compared on both sides, over a million rows in all, and they were identical. The uploaded files got the same treatment.</p>
+<p>Then came staging, with the app's real tables, where every row was replayed and both sides matched. On the live system, a script compared the row count and a checksum of every table. Over a million rows were identical, and the uploaded files were checked too.</p>
 
 <h2>Why I switched twice</h2>
-<p>The 1.7 seconds was the second run. The first took 1.0 second and every step reported success. Then new messages wouldn't send.</p>
-<p>The old side was still ready, so about five minutes after the switch, people were back on it. No messages were lost, and I had time to look properly.</p>
-<p>The cause was the ID counters. A database hands out IDs from counters, and copying rows doesn't move them, so the new database can offer number 501 when 501 is already taken. My script did move the counters, but five of them weren't attached to the columns they served, and the usual lookup walks past those.</p>
-<p>So I taught the script to find <em>every</em> counter, and to refuse to move any traffic until each one is proven to be ahead. I made a fresh copy, compared every table again and switched. That was 17 minutes after the first try, and this time it stayed.</p>
-<p>If you take one thing from this post, check your counters. If you take two, keep the way back open.</p>
+<p>The 1.7 seconds was the second run. The first took 1.0 second and every step reported success. Then new messages failed with a "duplicate key" error.</p>
+<p>The old server was still ready, so about five minutes after the switch, people were back on it. No messages were lost, and I had time to look properly.</p>
+<p>The cause was the sequences that hand out IDs. Copying rows doesn't move them, so the new database can offer 501 when 501 is already taken. My script did advance the sequences, but only the ones <em>owned</em> by a column, which is what <code>serial</code> and identity columns create. Five of ours were only named in a column default, as <code>nextval('…')</code>, so it never saw them. This query does:</p>
+<pre><code>SELECT s.oid::regclass       AS sequence,
+       ad.adrelid::regclass  AS table_name,
+       a.attname             AS column_name
+FROM pg_attrdef ad
+JOIN pg_depend d    ON d.classid = 'pg_attrdef'::regclass
+                   AND d.objid = ad.oid
+                   AND d.refclassid = 'pg_class'::regclass
+JOIN pg_class s     ON s.oid = d.refobjid AND s.relkind = 'S'
+JOIN pg_attribute a ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum;</code></pre>
+<p>Add the owned ones, which are also in <code>pg_depend</code>, and compare the result with every sequence in the schema. The switch script now does that before it starts. Then it moves each sequence past its column's highest value, and won't touch the traffic until a check finds none behind.</p>
+<p>I made a fresh copy, compared every table again and switched. That was 17 minutes after the first try, and this time it stayed.</p>
 
-<h2>nginx opens the new door</h2>
-<p>People reached the app through nginx on the old server. I kept it there and gave it a new job: pass every request on to the new home.</p>
-<pre><code>location / {
-    proxy_pass https://new_home;
+<h2>Let nginx move the traffic</h2>
+<p>People reached the app through nginx on the old server. I kept it there and changed where it sends requests:</p>
+<pre><code>map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+location / {
+    proxy_pass https://new_server;
     proxy_set_header Host       $host;
     proxy_set_header X-Real-IP  $remote_addr;
+}
+
+location /chat {                      # live connections need a bit more
+    proxy_pass https://new_server;
+    proxy_http_version 1.1;
+    proxy_set_header Host       $host;
+    proxy_set_header X-Real-IP  $remote_addr;
+    proxy_set_header Upgrade    $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
 }</code></pre>
-<p>The new settings waited next to the old ones. The switch script points nginx at them, tests them and reloads:</p>
-<pre><code>ln -sfn sites-available/new-home sites-enabled/app
+<p>The new settings waited next to the old ones. The switch swaps a symlink, tests the result and reloads:</p>
+<pre><code>cd /etc/nginx
+ln -sfn "$PWD/sites-available/new-server" sites-enabled/app
 nginx -t &amp;&amp; systemctl reload nginx</code></pre>
-<p>The address and the certificate stayed the same, so phones and browsers had nothing to learn and nobody had to sign in again. I had already tried the whole route through a second port, so the settings weren't new on the day.</p>
-<p>Calls took the same road the next day, in 1.3 seconds. The DNS record followed later, when nothing depended on it any more.</p>
+<p>Switching with DNS would have meant waiting for every resolver and phone to forget the old answer. With nginx, the address and the certificate stayed the same. The new server accepted the same sign-in tokens, so nobody had to sign in again. I had already tried the whole route through a second port.</p>
+<p>Calls took the same road the next day, in 1.3 seconds. The DNS record followed later, when there was no hurry.</p>
 
 <h2>The recipe</h2>
 <ul>
-  <li>Start the list, then copy, while people work</li>
-  <li>Capture each change in the same transaction</li>
-  <li>Rehearse on staging</li>
+  <li>Install the triggers, then copy, while people work</li>
+  <li>Delete from the queue only after the other side has committed</li>
+  <li>Check every sequence, including the ones no column owns</li>
   <li>Script the switch, with a check and a way back at each step</li>
-  <li>Let nginx move the people, and leave DNS for later</li>
+  <li>Move the traffic with nginx, and leave DNS for later</li>
   <li>Keep the old side ready until the new one has proved itself</li>
 </ul>
-<div class="go"><a href="../one-road/">Next: Nobody cooks it twice</a><a href="../">All posts</a></div>
+<div class="go"><a href="../one-road/">Next: One pipeline for more than 25 projects</a><a href="../">All posts</a></div>
 </article>
 </main>
 <script src="demo.js"></script>

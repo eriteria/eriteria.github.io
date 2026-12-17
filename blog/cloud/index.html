@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How I built a private cloud from bare servers | Joseph John</title>
-<meta name="description" content="From a rack of empty servers to a tested OpenStack cloud in under two weeks.">
+<meta name="description" content="OpenStack and Ceph in under two weeks: the choices that are hard to undo, and the settings I'd check first.">
 <meta property="og:title" content="How I built a private cloud from bare servers">
-<meta property="og:description" content="From a rack of empty servers to a tested OpenStack cloud in under two weeks.">
+<meta property="og:description" content="OpenStack and Ceph in under two weeks: the choices that are hard to undo, and the settings I'd check first.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://eriteria.github.io/blog/cloud/">
 <meta property="og:image" content="https://eriteria.github.io/images/blog/cloud.png">
@@ -20,7 +20,7 @@
   <div class="in">
     <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
     <h1>How I built a private cloud from bare servers</h1>
-    <p class="what">From a rack of empty servers to a tested OpenStack cloud in under two weeks.</p>
+    <p class="what">OpenStack and Ceph in under two weeks: the choices that are hard to undo, and the settings I'd check first.</p>
   </div>
 </header>
 <main>
@@ -28,15 +28,15 @@
 <article>
 <p class="when">December 2026</p>
 <p>A public cloud gives you a server in a minute. I wanted the same thing on our own hardware: ask for a machine in code, get it, and know exactly where the data lives.</p>
-<p>We had the servers. Under two weeks after the installs began, they were a tested OpenStack cloud. This is how I went about it.</p>
+<p>We had the servers. Under two weeks after the installs began, they were a tested OpenStack cloud. This is how I went about it, with the settings I'd check first if I did it again.</p>
 
 <h2>Decide first, install second</h2>
-<p>Most of a cloud can be changed later. A few choices are poured in concrete, so I settled those before touching an installer:</p>
+<p>Most of a cloud can be changed later. A few choices are expensive to undo, so I settled those before running an installer:</p>
 <dl>
-  <dt>Disks</dt><dd>Ceph, the storage layer, needs empty space of its own. I kept the operating system small and set aside a large slice of every server's drive for Ceph.</dd>
-  <dt>Networking</dt><dd>I picked OVN for the virtual networks. Changing that later means rebuilding the networking, so it's worth a proper think.</dd>
-  <dt>GPUs</dt><dd>Handing a graphics card to one virtual machine starts with how the host boots. I prepared that early for the AI work.</dd>
-  <dt>Roles</dt><dd>Every server does every job: control, compute and storage. An odd number of them keeps the databases and queues able to vote on who is in charge.</dd>
+  <dt>Storage</dt><dd>Ceph, with three copies of everything. I kept the operating system small and set aside a large slice of every server's drive, as an LVM volume, for Ceph.</dd>
+  <dt>Networking</dt><dd>OVN for the virtual networks, routers and security groups. Moving to it from another driver later means rebuilding the networking. Ceph's own replication gets a separate network, so a storage rebuild doesn't compete with everything else.</dd>
+  <dt>GPUs</dt><dd>Passing a whole card to one virtual machine starts at boot. The kernel needs <code>intel_iommu=on</code>, and <code>vfio-pci</code> has to claim the card before its normal driver does. The card's audio device is part of it and must be claimed too.</dd>
+  <dt>Quorum</dt><dd>Every server runs control, compute and storage. The database cluster, the message queue and Ceph's monitors all need a majority to keep working, so the number of control servers should be odd.</dd>
 </dl>
 
 <h2>Build it in layers</h2>
@@ -44,10 +44,19 @@
 <ol class="layers">
   <li><b>Environments</b> OpenTofu: networks, rules and machines, written as code</li>
   <li><b>OpenStack</b> Kolla-Ansible: every cloud service in its own container</li>
-  <li><b>Ceph</b> One pool of storage made from all the servers' disks</li>
+  <li><b>Ceph</b> cephadm: one pool of storage made from all the servers' drives</li>
   <li><b>Ubuntu</b> The same small install on every server, with clocks in sync</li>
 </ol>
-<p>Ceph is the part I enjoy most. It keeps several copies of everything on different servers, so a virtual machine's disk belongs to the whole cluster and not to one box. That's what lets a running machine move from one server to another while people keep using it.</p>
+
+<h2>Three copies, and when writing stops</h2>
+<p>Two numbers on each Ceph pool decide what happens when a server goes away:</p>
+<pre><code># keep three copies, on different servers
+ceph osd pool set volumes size 3
+
+# accept writes while at least two of them are available
+ceph osd pool set volumes min_size 2</code></pre>
+<p>With one server down, at least two copies are left and work carries on. If only one copy of some data is left, Ceph pauses access to it instead of trusting that last copy. The price is space: three copies means a third of the raw capacity is usable, and you want to leave some of that free.</p>
+<p>Because the disks live in Ceph, a virtual machine isn't tied to one server. That's what makes live migration cheap: the memory has to move, and the disk stays where it is.</p>
 
 <h2>Run a small one yourself</h2>
 <p>This is a pretend cluster of four servers. Start a machine, tap one to move it, then restart a server and watch what stays up.</p>
@@ -57,8 +66,17 @@
   <p class="tell" id="tell" role="status">Three machines are running. Each has its disk stored on three different servers.</p>
 </div>
 
+<h2>The Nova settings I'd check first</h2>
+<p>Nova decides where machines run. When the same servers also hold the storage and the control plane, I want these three set on purpose:</p>
+<pre><code>[DEFAULT]
+ram_allocation_ratio = 1.0
+reserved_host_memory_mb = 32768
+resume_guests_state_on_host_boot = true</code></pre>
+<p>The first two stop Nova from promising memory that isn't there, and keep some back for Ceph and the cloud's own services. How much to reserve depends on your servers.</p>
+<p>The third starts the machines again after a server reboots, and it's off by default. Get the name exactly right, because Nova won't stop you if it doesn't know an option. I read the value back from the running service instead of trusting the file.</p>
+
 <h2>Write the environments down</h2>
-<p>Development, staging, production, AI and the shared tools each get their own project, with their own networks and limits. All of it is code. Here's the sort of rule I mean, where a database only listens to the apps next to it:</p>
+<p>Development, staging, production, AI and the shared tools each get their own project, with their own networks and limits, all in code. Here's the sort of rule I mean, where a database only listens to the apps next to it:</p>
 <pre><code>resource "openstack_networking_secgroup_rule_v2" "db_from_app" {
   security_group_id = openstack_networking_secgroup_v2.db.id
   direction         = "ingress"
@@ -68,26 +86,26 @@
   port_range_max    = 5432
   remote_ip_prefix  = var.app_subnet
 }</code></pre>
-<p>A change is a merge request. Somebody can read it, question it and see its history, and the next person can learn the whole setup by reading one repository.</p>
+<p>A change is a merge request, and <code>tofu plan</code> shows what it would do. Read the plan for what it removes, not only for what it adds.</p>
 
 <h2>Prove it</h2>
-<p>A cloud is ready when it has passed a test, so I gave it an exam:</p>
+<p>Before anyone depended on it, the cloud had to pass an acceptance test:</p>
 <ul>
-  <li>Start a machine from shared storage and reach it from the office</li>
-  <li>Move it to another server while it's running</li>
-  <li>Use a GPU from inside a virtual machine</li>
-  <li>Reboot a whole server on purpose</li>
+  <li>Start a machine with its disk on Ceph, and reach it from the office</li>
+  <li>Live-migrate it to another server while it's running</li>
+  <li>See the GPU from inside a virtual machine</li>
 </ul>
-<p>The reboots came a few weeks later, with real work running on the cloud. The machines came back by themselves and the storage healed itself. Nobody typed a thing.</p>
+<p>The reboot drills came a few weeks later, with real work running on the cloud. In the first one, Ceph kept accepting writes on two copies, and it was fully healthy again two minutes after the server came back. In both, the virtual machines resumed by themselves.</p>
 
 <h2>If you're about to build one</h2>
 <ul>
-  <li><b>Get the clocks right first.</b> Ceph is strict about time.</li>
+  <li><b>Get the clocks right first.</b> Ceph's monitors complain at 50 ms of drift.</li>
   <li><b>Run long jobs in <code>tmux</code> and log them to a file.</b> Your laptop can sleep and the install carries on.</li>
+  <li><b>Take down one server at a time,</b> and wait for Ceph to be healthy before the next.</li>
   <li><b>Write down each decision and the reason.</b> Future you is a colleague too.</li>
   <li><b>Reboot something on purpose.</b> It's the quickest way to trust what you built.</li>
 </ul>
-<div class="go"><a href="../watching-apps/">Next: The gateman, the incident book and the waybill</a><a href="../">All posts</a></div>
+<div class="go"><a href="../watching-apps/">Next: Metrics, logs and traces: what each one is for</a><a href="../">All posts</a></div>
 </article>
 </main>
 <script src="demo.js"></script>

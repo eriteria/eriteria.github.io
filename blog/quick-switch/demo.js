@@ -1,4 +1,4 @@
-// Two databases, a list of changes between them, and a worker that carries the list across.
+// Two databases, a queue of changes between them, and a worker that replays the queue.
 {
   const $ = id => document.getElementById(id);
   const WORDS = ["Good morning", "Meeting at 2?", "On my way", "Sent the file", "Thank you", "Call me", "Lunch?", "See you there"];
@@ -28,25 +28,25 @@
     if (!queue.length) return;
     newRows.push(queue.shift());
     draw();
-    if (!queue.length && !moved && !switching) tell(`Both sides match: ${oldRows.length} messages here, ${newRows.length} there.`);
+    if (!queue.length && !moved && !switching) tell(`Both databases match: ${oldRows.length} rows each.`);
   }
 
   $("send").addEventListener("click", () => {
     const row = make();
     if (moved) {
       newRows.push(row);
-      tell(`Message ${row.n} went straight to the new home. The counter carried on from ${row.n - 1}, so every ID is still unique.`);
+      tell(`Message ${row.n} went straight to the new database. The ID counter carried on from ${row.n - 1}, so every ID is still unique.`);
     } else {
       oldRows.push(row); queue.push(row);
-      tell(working ? `Message ${row.n} was saved, and its entry went on the list in the same moment.`
-        : `Message ${row.n} was saved as usual. The worker is off, so ${queue.length === 1 ? "its entry waits" : queue.length + " entries wait"} on the list.`);
+      tell(working ? `Message ${row.n} was saved, and its queue entry was written in the same transaction.`
+        : `Message ${row.n} was saved as usual. The worker is off, so ${queue.length === 1 ? "its entry waits" : queue.length + " entries wait"} in the queue.`);
     }
     draw();
   });
   $("worker").addEventListener("click", () => {
     working = !working;
-    tell(working ? `The worker picks up where it left off. ${queue.length ? "Watch the list empty, in order." : "Nothing was waiting."}`
-      : "The worker is off. Send a few messages: people notice nothing, and the list remembers everything.");
+    tell(working ? `The worker picks up where it left off. ${queue.length ? "Watch the queue drain, in order." : "Nothing was waiting."}`
+      : "The worker is off. Send a few messages: the app carries on, and the queue keeps every change.");
     draw();
   });
 
@@ -65,7 +65,7 @@
       if (t < 1700) return requestAnimationFrame(tick);
       moved = true; switching = false; working = true;
       $("sync").classList.add("moved");
-      tell(`Done. nginx now sends everyone to the new home, where all ${newRows.length} messages are waiting. Send another one.`);
+      tell(`Done. nginx now forwards to the new server, and all ${newRows.length} messages are there. Send another one.`);
       draw();
     };
     requestAnimationFrame(tick);

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The gateman, the incident book and the waybill | Joseph John</title>
-<meta name="description" content="How I explain metrics, logs and traces, from a talk I prepared for our R&amp;D team.">
-<meta property="og:title" content="The gateman, the incident book and the waybill">
-<meta property="og:description" content="How I explain metrics, logs and traces, from a talk I prepared for our R&amp;D team.">
+<title>Metrics, logs and traces: what each one is for | Joseph John</title>
+<meta name="description" content="What a p95 really is, why labels cost memory, and how one ID joins a log line to its trace.">
+<meta property="og:title" content="Metrics, logs and traces: what each one is for">
+<meta property="og:description" content="What a p95 really is, why labels cost memory, and how one ID joins a log line to its trace.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://eriteria.github.io/blog/watching-apps/">
 <meta property="og:image" content="https://eriteria.github.io/images/blog/watch.png">
@@ -19,50 +19,77 @@
 <header class="top">
   <div class="in">
     <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
-    <h1>The gateman, the incident book and the waybill</h1>
-    <p class="what">How I explain metrics, logs and traces, from a talk I prepared for our R&amp;D team.</p>
+    <h1>Metrics, logs and traces: what each one is for</h1>
+    <p class="what">What a p95 really is, why labels cost memory, and how one ID joins a log line to its trace.</p>
   </div>
 </header>
 <main>
 <figure class="shot"><img src="../../images/blog/watch.svg" width="800" height="450" alt="A gateman's clicker, an incident book and a parcel with a waybill"></figure>
 <article>
 <p class="when">December 2026</p>
-<p>In October I prepared a talk on observability for our R&amp;D team, a mix of developers and managers. The tools have names like Prometheus and Tempo. I left those for later and started at the gate.</p>
-<p>Think of every app as a busy gate, and every request as a visitor. There are three ways to watch it.</p>
+<p>In October I prepared a talk on observability for our R&amp;D team. I opened it with the picture above: metrics are a gateman's clicker, logs are the incident book, and a trace is the waybill on a parcel. It's a good way in, but you can't debug with it. This post is the part underneath, with real numbers from our apps.</p>
 
-<h2>Metrics: the gateman's clicker</h2>
-<p>The gateman clicks once for each visitor and never writes a name. At 9:00 the clicker says 300. At 9:15 it says 420. That's 120 visitors in 15 minutes, or 8 a minute.</p>
-<p>A metric is exactly that: a number, read regularly and kept over time. For every app I watch three: how many requests, how many errors, and how long they take.</p>
-<p>Timing works by sorting into boxes, like grading scripts into bands. Here are six real requests to one of our apps:</p>
+<h2>Metrics: numbers over time</h2>
+<p>A metric is a number with labels, read every few seconds and stored. Three types cover almost everything:</p>
+<dl>
+  <dt>Counter</dt><dd>Only goes up: requests served, errors, emails sent. The raw value means little, so you query how fast it grows.</dd>
+  <dt>Gauge</dt><dd>Goes up and down: memory in use, queue length, open database connections.</dd>
+  <dt>Histogram</dt><dd>Counts observations into buckets. This is how you get response-time percentiles.</dd>
+</dl>
+<p>For every app I start with rate, errors and duration. One histogram gives you all three, because it carries a count and the status code. In PromQL, the request rate and the share of errors look like this:</p>
+<pre><code>sum(rate(http_request_duration_seconds_count{app="shop"}[5m]))
+
+  sum(rate(http_request_duration_seconds_count{app="shop",status_code=~"5.."}[5m]))
+/ sum(rate(http_request_duration_seconds_count{app="shop"}[5m]))</code></pre>
+
+<h2>What a p95 really is</h2>
+<p>Histogram buckets are cumulative: a request that took 8 ms is counted in every bucket from 10 ms up. These are six real requests to one of our apps:</p>
 <div class="demo">
-  <p class="clicker"><span>Clicker</span> <output id="clicks">0006</output> <button class="btn hot" id="send" type="button">Let five more in</button></p>
+  <p class="clicker"><span>Requests counted</span> <output id="clicks">6</output> <button class="btn hot" id="send" type="button">Send five more</button></p>
   <div class="bars" id="boxes">
-    <span>within 10 ms</span><i>2</i>
-    <span>within 25 ms</span><i>3</i>
-    <span>within 50 ms</span><i>4</i>
-    <span>within 100 ms</span><i>5</i>
-    <span>within 250 ms</span><i>6</i>
+    <span>10 ms or less</span><i>2</i>
+    <span>25 ms or less</span><i>3</i>
+    <span>50 ms or less</span><i>4</i>
+    <span>100 ms or less</span><i>5</i>
+    <span>250 ms or less</span><i>6</i>
   </div>
   <p class="tell" id="p95" role="status"></p>
 </div>
-<p class="note">The first six are real. The ones you let in are made up.</p>
-<p>No single timing is kept, only the counts. That's enough to say "95% of requests finished within this time", and it stays cheap when six requests become six million.</p>
+<p class="note">The first six are real. The ones you send are made up.</p>
+<p>The individual timings are never stored, only the counts. So a p95 is an estimate: Prometheus finds the bucket that holds the 95th percentile and assumes the requests are spread evenly inside it.</p>
+<pre><code>histogram_quantile(0.95,
+  sum by (le) (rate(http_request_duration_seconds_bucket{app="shop"}[5m])))</code></pre>
+<p>That has a practical consequence. If your target is 300 ms and your buckets jump from 250 ms to 1 second, the graph can't tell you whether you're meeting it. Put a bucket boundary on the target.</p>
 
-<h2>Logs: the incident book</h2>
-<p>The incident book records what matters, in words: who, what, when, why. The trick is to make every entry fill in the same form, so a computer can read it too:</p>
+<h2>Label the route, never the URL</h2>
+<p>Every combination of labels is its own time series, held in memory. With 12 buckets, a sum and a count, one route costs 14 series per method and status code. Label by the real URL, and 1,000 product pages cost 14,000, each with too few requests to show a trend.</p>
+<pre><code>app.addHook('onResponse', async (req, reply) =&gt; {
+  httpDuration.observe({
+    method: req.method,
+    route: req.routeOptions?.url,   // /api/items/:id, not /api/items/4182
+    status_code: String(reply.statusCode),
+  }, reply.elapsedTime / 1000);
+});</code></pre>
+<p>The same goes for user IDs, request IDs and anything else without a short, fixed list of values. Those belong in logs and traces.</p>
+
+<h2>Logs: one JSON object per line</h2>
+<p>Apps write their logs to stdout, never to a file inside the container, because the next deploy replaces the container and the file goes with it. An agent on the machine picks the lines up and ships them to Loki.</p>
 <pre><code>{
   "level": "warn",
   "service": "shop",
+  "env": "staging",
+  "version": "3f2a91c07b1e",
   "msg": "login refused",
   "reason": "bad_password",
   "request_id": "9928f8f9",
   "trace_id": "1d6604ae"
 }</code></pre>
-<p>When every app uses the same field names, one search covers all of them: every warning from the shop in the last hour. Passwords, tokens and personal details stay out of the book.</p>
+<p>When every app uses the same field names, one query works for all of them. This finds every error from one build:</p>
+<pre><code>{service_name="shop-api"} | json | level="error" | version="3f2a91c07b1e"</code></pre>
+<p>Log IDs, not content. Passwords, tokens, cookies and personal details never go in, and the logger strips the cookie and authorization headers in case somebody forgets.</p>
 
-<h2>Traces: the waybill</h2>
-<p>When you send a parcel with DHL, it gets one number. Every hub scans that number, and the tracking page shows you the journey.</p>
-<p>A trace does this for one request. Each step reports in with the same number, and you see where the time went. This is a real one from our apps, 11.7 ms from start to finish:</p>
+<h2>Traces: one request, step by step</h2>
+<p>A trace is a tree of spans. Each span has a name, a start, a duration and a parent. This is a real one from our apps, 11.7 ms from start to finish:</p>
 <div class="scan" role="img" aria-label="One request of 11.7 ms: route handler 10.4 ms, database layer 10.1 ms, then five queries of 3.8, 1.5, 1.1, 1.2 and 0.8 ms one after another">
   <span>Request</span><i style="width:100%">11.7 ms</i>
   <span>Route handler</span><i style="margin-left:7%;width:88.9%">10.4 ms</i>
@@ -74,28 +101,50 @@
   <span>Query 5</span><i class="q" style="margin-left:83%;width:6.8%">.8</i>
 </div>
 <p class="note">The lengths are measured. The gaps between the queries are drawn by eye.</p>
-<p>Five queries, one after another, take about 8 of the 11.7 ms. If this page ever needs to be faster, I already know where to look. And nobody wrote tracing code for it: the OpenTelemetry libraries did it all.</p>
+<p>Five queries run one after another and take about 8 of the 11.7 ms. If this page ever needs to be faster, that's the place to start: run them together, or fetch the data in fewer trips.</p>
+<p>Nobody wrote tracing code in those routes. OpenTelemetry's libraries wrap the HTTP server, the framework and the database client, and they create the spans. The catch is that this file has to load before the app does, or the libraries miss the modules they need to wrap:</p>
+<pre><code>// node --import ./instrumentation.js server.js
+const sdk = new NodeSDK({
+  serviceName: process.env.OTEL_SERVICE_NAME,
+  traceExporter: new OTLPTraceExporter(),
+  instrumentations: [
+    new HttpInstrumentation(),
+    new FastifyOtelInstrumentation({ registerOnInitialization: true }),
+    new PrismaInstrumentation(),
+  ],
+});
+sdk.start();</code></pre>
+<p>Between services, only the IDs travel, in a header called <code>traceparent</code>. It holds the trace ID and the ID of the span that made the call:</p>
+<pre><code>traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01</code></pre>
+<p>It works across a job queue too. Put the header on the job, and the worker's spans join the same trace as the code that queued it.</p>
 
-<h2>One number ties them together</h2>
-<p>The trace number is also written in the log line. So the route through a question is always the same. Try it on this pretend shop: people say paying feels slow today.</p>
+<h2>Join them with the trace ID</h2>
+<p>The three become far more useful when the logger adds the current trace ID to every line. With pino, that's one small function:</p>
+<pre><code>mixin() {
+  const span = trace.getActiveSpan();
+  if (!span) return {};
+  const { traceId, spanId } = span.spanContext();
+  return { trace_id: traceId, span_id: spanId };
+}</code></pre>
+<p>Now an investigation always takes the same route. Try it on this pretend shop, where people say paying feels slow today.</p>
 <div class="demo case">
   <div id="that"><h3>1. Metrics: when did it start?</h3><p>Errors per minute. Tap the minutes that look different.</p><div id="chart"></div></div>
-  <div id="why" hidden><h3>2. Logs: what happened?</h3><p>The incident book for 14:09 to 14:11. Tap the entry that explains it.</p><div id="book"></div></div>
-  <div id="where" hidden><h3>3. Trace: where did the time go?</h3><p>One of those payments, step by step. Tap the step to blame.</p><div id="journey"></div></div>
+  <div id="why" hidden><h3>2. Logs: what happened?</h3><p>The log lines from 14:09 to 14:11. Tap the one that explains it.</p><div id="book"></div></div>
+  <div id="where" hidden><h3>3. Trace: where did the time go?</h3><p>One of those payments, span by span. Tap the one to blame.</p><div id="journey"></div></div>
   <p class="tell" id="clue" role="status">You're on duty. Start with the chart.</p>
 </div>
-<p>If you remember one thing from the talk, make it this:</p>
 <p class="three"><span>Metrics tell you <b>that</b>.</span><span>Logs tell you <b>why</b>.</span><span>Traces tell you <b>where</b>.</span></p>
 
-<h2>The names, for later</h2>
+<h2>How it's wired</h2>
 <dl>
-  <dt>OpenTelemetry</dt><dd>The stamping kit inside each app</dd>
-  <dt>Alloy</dt><dd>The dispatch rider that collects everything</dd>
-  <dt>Prometheus</dt><dd>The supervisor's notebook, for metrics</dd>
-  <dt>Loki</dt><dd>The library of incident books</dd>
-  <dt>Tempo</dt><dd>The parcel tracking system</dd>
-  <dt>Grafana</dt><dd>The screen in the control room</dd>
+  <dt>OpenTelemetry</dt><dd>The library inside each app that creates spans and passes the trace ID on</dd>
+  <dt>Alloy</dt><dd>The agent on each machine. It reads <code>/metrics</code>, collects the container logs and sends both on</dd>
+  <dt>Prometheus</dt><dd>Stores the metrics</dd>
+  <dt>Loki</dt><dd>Stores the logs. It indexes a few labels and searches the rest when you query</dd>
+  <dt>Tempo</dt><dd>Stores the traces and joins the spans by trace ID</dd>
+  <dt>Grafana</dt><dd>Queries all three, so a log line is one click from its trace</dd>
 </dl>
+<p>The monitoring itself is watched from outside. It sends a regular heartbeat to an independent service, and if the heartbeat stops, we get an email.</p>
 <div class="go"><a href="../quick-switch/">Next: Moving a live app in 1.7 seconds</a><a href="../">All posts</a></div>
 </article>
 </main>

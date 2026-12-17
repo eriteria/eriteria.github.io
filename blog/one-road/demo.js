@@ -4,12 +4,13 @@
   const stations = [...document.querySelectorAll("#stations li")];
   const tell = text => { $("tell").textContent = text; };
   const CATCH = {
-    test: [1, "The tests stopped it, soon after the push. Only the developer saw it, while it was still fresh in their mind."],
-    secret: [2, "The security scan found the password and stopped the change before it was deployed anywhere."],
-    button: [4, "The machines were happy, but the inspector wasn't. QA spotted it on staging, and it went back to the station."],
-    start: [6, "The check right after the deploy noticed, and the road put v1.4.0 back by itself. The database copy was there too, just in case."]
+    test: [0, "A unit test failed, soon after the push. Nothing was built or deployed, and only the developer saw it."],
+    secret: [1, "The secret scan reads the whole Git history, so deleting the line in a later commit doesn't hide it. The password has to be changed too."],
+    root: [2, "The tests were happy with the code. The contract test looked at the container itself, saw that it runs as root, and stopped it."],
+    button: [4, "Every automatic check passed, because nothing is broken. It took a person in QA to see it, on staging."],
+    start: [6, "The smoke test failed twice, so v1.4.0 went back by itself. The database copy from before the deploy is there if somebody needs it."]
   };
-  const PASSED = ["Pushed from the developer's own branch.", "Every test passed.", "The security scan is clean.", "Cooked once: the image is built and on staging.", "QA approved it, so it gets a number: v1.4.1.", "One person pressed deploy. The database was copied first.", "Checked and live. Nobody cooked it twice."];
+  const PASSED = ["Every unit test passed.", "No secrets, and no known holes in the dependencies.", "The container started and kept its contract.", "The image is on staging, and the short load test passed.", "QA approved it, so this commit is tagged v1.4.1.", "A maintainer pressed deploy. The database was copied first.", "The smoke test passed. v1.4.1 is live."];
   let timer = 0;
 
   function reset() {
