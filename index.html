@@ -31,15 +31,15 @@
       <p class="role">DevOps Engineer at NCCC, Abuja</p>
       <p class="what">I take applications from a developer's laptop to production and keep them running.</p>
       <div class="btns">
-        <button class="btn hot" id="pull" type="button">Pull a cable</button>
-        <a class="btn" href="https://github.com/eriteria">GitHub</a>
-        <a class="btn" href="https://www.linkedin.com/in/josephjohn-ali/">LinkedIn</a>
+        <button class="btn hot" id="play" type="button">Play the servers</button>
+        <button class="btn" id="pull" type="button">Pull a cable</button>
       </div>
-      <p id="status" role="status">Go on, see what happens.</p>
+      <p id="status" role="status">Grab a cable, or tap the drives.</p>
+      <p class="links"><a href="https://github.com/eriteria">GitHub</a><a href="https://www.linkedin.com/in/josephjohn-ali/">LinkedIn</a></p>
     </div>
   </div>
 
-  <svg class="racks" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Three server racks joined by coloured network cables">
+  <svg class="racks" id="racks" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Three server racks joined by coloured network cables, with a small flying robot">
     <defs>
       <symbol id="server" width="220" height="54" viewBox="0 0 220 54">
         <rect width="220" height="54" rx="6" fill="#17606d"/><rect width="220" height="4" rx="2" fill="#3a7e8a"/>
@@ -60,34 +60,54 @@
       </symbol>
     </defs>
 
-    <g class="rack" transform="translate(30)">
+    <g class="rack" id="rack0" transform="translate(30)">
       <use href="#frame"/>
-      <use href="#disks" x="20" y="-20"/><use href="#server" x="20" y="82"/><use href="#patch" x="20" y="150"/><use href="#server" x="20" y="234"/><use href="#disks" x="20" y="302"/><use href="#server" x="20" y="404"/><use href="#patch" x="20" y="472"/><use href="#server" x="20" y="556"/><use href="#disks" x="20" y="624"/>
+      <use href="#disks" x="20" y="-20"/><use href="#server" x="20" y="82"/><use href="#patch" x="20" y="150"/><use href="#disks" x="20" y="234"/><use href="#server" x="20" y="336"/><use href="#disks" x="20" y="404"/><use href="#patch" x="20" y="506"/><use href="#server" x="20" y="590"/><use href="#disks" x="20" y="658"/>
     </g>
-    <g class="rack" transform="translate(320)">
+    <g class="rack" id="rack1" transform="translate(320)">
       <use href="#frame"/>
       <use href="#server" x="20" y="-8"/><use href="#patch" x="20" y="60"/><use href="#server" x="20" y="144"/><use href="#disks" x="20" y="212"/><use href="#patch" x="20" y="314"/><use href="#server" x="20" y="398"/><use href="#disks" x="20" y="466"/><use href="#server" x="20" y="568"/><use href="#patch" x="20" y="636"/>
     </g>
-    <g class="rack" id="far" transform="translate(610)">
+    <g class="rack" id="rack2" transform="translate(610)">
       <use href="#frame"/>
       <use href="#disks" x="20" y="-40"/><use href="#server" x="20" y="62"/><use href="#patch" x="20" y="130"/><use href="#disks" x="20" y="214"/><use href="#server" x="20" y="316"/><use href="#patch" x="20" y="384"/><use href="#server" x="20" y="468"/><use href="#disks" x="20" y="536"/><use href="#server" x="20" y="638"/>
     </g>
 
-    <g class="shade"><path d="M154 185C154 400 408 320 408 95"/><path d="M226 185C226 360 372 500 372 349"/><path d="M516 349C516 560 698 600 698 419"/></g>
-    <g fill="none">
-      <path class="cable" stroke="#ffd166" d="M154 185C154 400 408 320 408 95"/>
-      <path class="cable" stroke="#7ee2c4" d="M226 185C226 360 372 500 372 349"/>
-      <path class="cable" stroke="#7ee2c4" d="M516 349C516 560 698 600 698 419"/>
-      <path class="flow" id="flow" d="M516 349C516 560 698 600 698 419"/>
-    </g>
-    <g fill="#ffd166"><rect x="143" y="168" width="22" height="32" rx="5"/><rect x="397" y="78" width="22" height="32" rx="5"/></g>
-    <g fill="#7ee2c4"><rect x="215" y="168" width="22" height="32" rx="5"/><rect x="361" y="332" width="22" height="32" rx="5"/><rect x="505" y="332" width="22" height="32" rx="5"/><rect x="687" y="402" width="22" height="32" rx="5"/></g>
+    <g id="lights0"></g><g id="lights1"></g><g id="lights2"></g>
 
-    <g id="loose">
-      <path class="shade" id="wireShade" d="M480 95C480 330 662 390 662 165"/>
-      <path class="cable" id="wire" stroke="#ff8a6b" d="M480 95C480 330 662 390 662 165"/>
-      <rect x="469" y="78" width="22" height="32" rx="5" fill="#ff8a6b"/>
-      <g id="plug" transform="translate(662 165)"><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#ff8a6b"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#ffd166" stroke-width="3"/></g>
+    <g class="cable" data-rope="154 185 408 95 490">
+      <path class="line shade" d="M154 185C154 400 408 320 408 95"/><path class="line wire" stroke="#ffd166" d="M154 185C154 400 408 320 408 95"/><path class="line flow" d="M154 185C154 400 408 320 408 95"/>
+      <g class="plug" transform="translate(154 185)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#ffd166"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+      <g class="plug" transform="translate(408 95)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#ffd166"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+    </g>
+    <g class="cable" data-rope="226 185 372 349 350">
+      <path class="line shade" d="M226 185C226 360 372 500 372 349"/><path class="line wire" stroke="#7ee2c4" d="M226 185C226 360 372 500 372 349"/><path class="line flow" d="M226 185C226 360 372 500 372 349"/>
+      <g class="plug" transform="translate(226 185)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#7ee2c4"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+      <g class="plug" transform="translate(372 349)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#7ee2c4"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+    </g>
+    <g class="cable" data-rope="516 349 698 419 430">
+      <path class="line shade" d="M516 349C516 560 698 600 698 419"/><path class="line wire" stroke="#7ee2c4" d="M516 349C516 560 698 600 698 419"/><path class="line flow" d="M516 349C516 560 698 600 698 419"/>
+      <g class="plug" transform="translate(516 349)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#7ee2c4"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+      <g class="plug" transform="translate(698 419)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#7ee2c4"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+    </g>
+    <g class="cable" data-rope="480 95 662 165 450">
+      <path class="line shade" d="M480 95C480 330 662 390 662 165"/><path class="line wire" stroke="#ff8a6b" d="M480 95C480 330 662 390 662 165"/><path class="line flow" d="M480 95C480 330 662 390 662 165"/>
+      <g class="plug" transform="translate(480 95)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#ff8a6b"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+      <g class="plug" transform="translate(662 165)"><circle r="30" fill="transparent"/><path d="M-5 -17v-7M0 -17v-7M5 -17v-7" stroke="#22383f" stroke-width="3"/><rect x="-11" y="-17" width="22" height="32" rx="5" fill="#ff8a6b"/><path d="M-5 -8v12M0 -8v12M5 -8v12" stroke="#07262f" stroke-opacity=".3" stroke-width="2"/></g>
+    </g>
+
+    <g id="bot" transform="translate(305 560)">
+      <g class="hover"><g id="body">
+        <path d="M0 -44v-16" stroke="#f3ead9" stroke-width="5"/>
+        <ellipse class="spin" cy="-62" rx="34" ry="5" fill="#bfe9e2" fill-opacity=".75"/>
+        <path d="M-30 -8q-16 6 -12 24M30 -8q16 6 12 24" fill="none" stroke="#c9bda5" stroke-width="7" stroke-linecap="round"/>
+        <path d="M-12 30h24l-6 12h-12z" fill="#ff8a6b"/>
+        <rect x="-34" y="-44" width="68" height="74" rx="24" fill="#f3ead9"/>
+        <path d="M34 -20v26a24 24 0 0 1 -24 24h-14a30 30 0 0 0 26 -30v-40a24 24 0 0 1 12 20z" fill="#d9cdb5"/>
+        <rect x="-26" y="-32" width="52" height="34" rx="15" fill="#07262f"/>
+        <g id="eyes"><g class="eyes" fill="#7ee2c4"><circle cx="-10" cy="-16" r="6"/><circle cx="10" cy="-16" r="6"/></g></g>
+        <path d="M-8 12q8 8 16 0" fill="none" stroke="#07262f" stroke-width="4" stroke-linecap="round"/>
+      </g></g>
     </g>
   </svg>
 </header>
@@ -246,6 +266,6 @@
   </div>
 </footer>
 
-<script src="cable.js"></script>
+<script src="rack.js"></script>
 </body>
 </html>

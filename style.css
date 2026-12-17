@@ -50,12 +50,29 @@ nav a:hover{text-decoration:underline}
 .rack:nth-of-type(2) .blink{animation-delay:-.9s}
 .rack:nth-of-type(3) .blink{animation-delay:-1.6s}
 @keyframes blink{50%{opacity:.35}}
-.cable{fill:none;stroke-width:13;stroke-linecap:round}
-.shade{fill:none;stroke:#04191f;stroke-opacity:.35;stroke-width:13;stroke-linecap:round;transform:translate(9px,12px)}
-.flow{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:2 26;opacity:0;transition:opacity .4s}
-.flow.on{opacity:1;animation:flow .7s linear infinite}
+.wire,.shade,.flow{fill:none;stroke-linecap:round;stroke-width:13;pointer-events:none}
+.shade{stroke:#04191f;stroke-opacity:.35;transform:translate(9px,12px)}
+.flow{stroke:#fff;stroke-width:5;stroke-dasharray:2 26;opacity:0}
+.playing .flow.on{opacity:.9;animation:flow .58s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-28}}
-#loose{cursor:pointer}
+.plug{cursor:grab;touch-action:none}
+.plug:active{cursor:grabbing}
+.drive{cursor:pointer;fill:#fff;fill-opacity:0;stroke:#fff;stroke-width:3;stroke-opacity:0}
+.drive:hover{stroke-opacity:.8}
+#lights0 .lit{fill:var(--yellow);fill-opacity:.85}
+#lights1 .lit{fill:var(--mint);fill-opacity:.85}
+#lights2 .lit{fill:var(--coral);fill-opacity:.88}
+#bot{cursor:pointer}
+#body{transform-box:fill-box;transform-origin:center}
+.hover{animation:hover 2.6s ease-in-out infinite}
+.playing .hover{animation-duration:.577s}
+@keyframes hover{50%{transform:translateY(-9px)}}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin .16s linear infinite alternate}
+@keyframes spin{to{transform:scaleX(.35)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:look 4.2s infinite}
+@keyframes look{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.links{display:flex;gap:26px;margin-top:20px;font-weight:600}
+.links a{color:#fff;padding-block:8px}
 
 /* What I can do, drawn as a rack */
 .units{list-style:none;margin:40px 0 0;padding:14px 0;background:var(--panel);border-inline:18px solid var(--rail);border-radius:6px;display:grid;gap:10px}
