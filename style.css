@@ -134,7 +134,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
   .hero .in{min-height:0;padding-bottom:0}
   .hero .in>*{max-width:none}
   .say{padding-block:34px 28px}
-  nav{gap:2px 17px;font-size:16px}
+  nav{gap:2px 15px;font-size:16px}
   .btns{gap:10px}
   .btn{padding:0 15px;font-size:16px}
   .racks{position:static;width:100vw;margin-inline:calc(-1*max(5vw,20px));height:clamp(300px,78vw,520px);display:block}
