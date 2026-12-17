@@ -90,6 +90,8 @@ nav a:hover{text-decoration:underline}
 /* Projects */
 .field{background:var(--field)}
 .main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:40px}
+.main+.main{margin-top:72px}
+@media(min-width:861px){.flip{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.flip figure{order:1}}
 .main img{border-radius:10px;box-shadow:0 18px 40px -18px #06232c99}
 .main h3{font-size:34px;font-weight:800}
 .main p{margin-top:14px}
