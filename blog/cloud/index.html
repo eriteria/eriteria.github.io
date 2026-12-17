@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How I built a private cloud from bare servers | Joseph John</title>
-<meta name="description" content="OpenStack and Ceph in under two weeks, on one drive per server and a 1 Gb network.">
-<meta property="og:title" content="How I built a private cloud from bare servers">
-<meta property="og:description" content="OpenStack and Ceph in under two weeks, on one drive per server and a 1 Gb network.">
+<title>A private cloud on modest hardware | Joseph John</title>
+<meta name="description" content="OpenStack and Ceph on a small lab, with one drive per server and a 1 Gb network.">
+<meta property="og:title" content="A private cloud on modest hardware">
+<meta property="og:description" content="OpenStack and Ceph on a small lab, with one drive per server and a 1 Gb network.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://eriteria.github.io/blog/cloud/">
 <meta property="og:image" content="https://eriteria.github.io/images/blog/cloud.png">
@@ -19,53 +19,52 @@
 <header class="top">
   <div class="in">
     <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
-    <h1>How I built a private cloud from bare servers</h1>
-    <p class="what">OpenStack and Ceph in under two weeks, on one drive per server and a 1 Gb network.</p>
+    <h1>A private cloud on modest hardware</h1>
+    <p class="what">OpenStack and Ceph on a small lab, with one drive per server and a 1 Gb network.</p>
   </div>
 </header>
 <main>
 <figure class="shot"><img src="../../images/blog/cloud.svg" width="800" height="450" alt="A cloud with four small buildings on it, joined by cables to a server rack"></figure>
 <article>
 <p class="when">December 2026</p>
-<p>A public cloud gives you a server in a minute. I wanted the same thing on our own hardware: ask for a machine in code, get it, and know exactly where the data lives.</p>
-<p>We had the servers. Under two weeks after the installs began, they were a tested OpenStack cloud. This is how I went about it, starting with what we had to work with.</p>
+<p>A public cloud gives you a server in a minute. You can have the same thing on your own hardware: ask for a machine in code, get it, and know exactly where the data lives.</p>
+<p>The guides assume several drives in each server, a 10 Gb network and identical machines. Picture a small lab instead: a few servers, one SSD in each, 1 Gb ports, and no two quite alike. That's enough to run OpenStack and Ceph. Here's how I'd set it up, and what each shortcut costs.</p>
 
-<h2>The hardware we had</h2>
-<p>The guides assume several drives in each server, a 10 Gb network and identical machines. We had one SSD per server, 1 Gb ports, and servers that didn't match. So the design started from that.</p>
+<h2>Work with the hardware you have</h2>
 
 <h3>One drive for the system and for Ceph</h3>
-<p>Ceph would like drives of its own. Giving it that meant buying parts and reinstalling every server on site. The installer had left most of each drive unused, so I split it with LVM instead: a small volume for the system, and the rest for Ceph.</p>
-<pre><code>lvextend -r -L 250G /dev/ubuntu-vg/ubuntu-lv
-lvcreate -L 1.5T -n ceph-osd ubuntu-vg
-ceph orch daemon add osd server1:ubuntu-vg/ceph-osd</code></pre>
-<p>The trade-off is clear: if that drive dies, the server loses its system and its storage together. I can accept that because no data lives on only one server. The machine gets rebuilt, and Ceph fills it again from the other copies. It also means Nova must keep virtual disks in Ceph, or they would slowly fill the small system volume.</p>
+<p>Ceph would like drives of its own. With one drive per server, that means buying parts. The other way is to split the drive with LVM: a small volume for the system, and the rest for Ceph.</p>
+<pre><code>lvextend -r -L 200G /dev/ubuntu-vg/ubuntu-lv
+lvcreate -l 100%FREE -n ceph ubuntu-vg
+ceph orch daemon add osd server1:ubuntu-vg/ceph</code></pre>
+<p>The trade-off is clear: if that drive dies, the server loses its system and its storage together. That's acceptable when no data lives on only one server. You rebuild the machine, and Ceph fills it again from the other copies. It also means Nova must keep virtual disks in Ceph, or they would slowly fill the small system volume.</p>
 
 <h3>A 1 Gb network</h3>
-<p>Ceph's replication got a network port to itself, and the pools compress data with LZ4 so there's less to send. Then I measured it. Writes averaged 142 MB/s with the replication link completely full, while the drive was less than 10% busy.</p>
-<p>That number settled two things. Sharing the drive costs us very little, because the network is the limit. And when there's money for an upgrade, the network comes first and faster drives can wait.</p>
+<p>Give Ceph's replication a network port to itself, and turn on LZ4 compression for the pools so there's less to send. Then measure it. On a setup like this, expect the replication link to fill up long before the drive gets busy.</p>
+<p>That tells you two things. Sharing the drive costs very little, because the network is the limit. And when there's money for an upgrade, the network comes first and faster drives can wait.</p>
 
 <h3>Servers that don't match</h3>
-<p>One server has half the memory of the others and only two network ports. It runs control, compute and storage like the rest, but it isn't a network gateway. Its drive is twice the size, and Ceph still gets the same slice as everywhere else: with three copies, the smallest server sets the limit.</p>
+<p>A server with less memory and fewer network ports can still run control, compute and storage. Just don't make it a network gateway. If its drive is bigger, give Ceph the same slice as everywhere else: when every server holds a copy, the smallest one sets the limit.</p>
 
-<h3>A cable that wasn't there yet</h3>
-<p>OpenStack wants a separate port for virtual machine traffic, and the cable for it hadn't arrived. I made a virtual one, a Linux bridge with a <code>veth</code> pair on the management port, and carried on with the setup. The real cable came that same day, and moving to it was one line:</p>
-<pre><code>neutron_external_interface: "ens15f2"   # was veth-ext1</code></pre>
+<h3>A cable you don't have yet</h3>
+<p>OpenStack wants a separate port for virtual machine traffic. If you don't have one, make a virtual one: a Linux bridge with a <code>veth</code> pair on the management port. When the real cable arrives, moving to it is one line:</p>
+<pre><code>neutron_external_interface: "eth2"   # was veth-ext</code></pre>
 
 <h3>No console to save you</h3>
-<p>Without an extra licence, the remote console stops once the server has booted. One wrong network setting would mean a trip to the data centre, so I used <code>netplan try</code>. It puts the old settings back by itself unless you confirm the new ones in time.</p>
-<p>You won't find this setup in a reference design. Life gave us lemons, and the lemonade runs production.</p>
+<p>If you can't see a server's screen, one wrong network setting means a walk, or a drive. Use <code>netplan try</code>. It puts the old settings back by itself unless you confirm the new ones in time.</p>
+<p>You won't find this setup in a reference design. When life gives you lemons, this is the lemonade.</p>
 
 <h2>Decide first, install second</h2>
-<p>Most of a cloud can be changed later. A few choices are expensive to undo, so I settled those before running an installer:</p>
+<p>Most of a cloud can be changed later. A few choices are expensive to undo, so settle them before running an installer:</p>
 <dl>
-  <dt>Storage</dt><dd>Ceph, with three copies of everything. Two copies would have given us more space, but then a single failure leaves you trusting the last one.</dd>
+  <dt>Storage</dt><dd>Ceph, with three copies of everything. Two copies give you more space, but then a single failure leaves you trusting the last one.</dd>
   <dt>Networking</dt><dd>OVN for the virtual networks, routers and security groups. Moving to it from another driver later means rebuilding the networking.</dd>
-  <dt>GPUs</dt><dd>Passing a whole card to one virtual machine starts at boot. The kernel needs <code>intel_iommu=on</code>, and <code>vfio-pci</code> has to claim the card before its normal driver does. The card's audio device is part of it and must be claimed too.</dd>
-  <dt>Quorum</dt><dd>Every server runs control, compute and storage. The database cluster, the message queue and Ceph's monitors all need a majority to keep working, so the number of control servers should be odd.</dd>
+  <dt>GPUs</dt><dd>Passing a whole card to one virtual machine starts at boot. On Intel, the kernel needs <code>intel_iommu=on</code>, and <code>vfio-pci</code> has to claim the card before its normal driver does. The card's audio device is part of it and must be claimed too.</dd>
+  <dt>Quorum</dt><dd>The database cluster, the message queue and Ceph's monitors all need a majority to keep working, so the number of control servers should be odd.</dd>
 </dl>
 
 <h2>Build it in layers</h2>
-<p>Each layer stands on the one below, so I finished and checked one before starting the next.</p>
+<p>Each layer stands on the one below, so finish and check one before starting the next.</p>
 <ol class="layers">
   <li><b>Environments</b> OpenTofu: networks, rules and machines, written as code</li>
   <li><b>OpenStack</b> Kolla-Ansible: every cloud service in its own container</li>
@@ -81,7 +80,7 @@ ceph osd pool set volumes size 3
 # accept writes while at least two of them are available
 ceph osd pool set volumes min_size 2</code></pre>
 <p>With one server down, at least two copies are left and work carries on. If only one copy of some data is left, Ceph pauses access to it instead of trusting that last copy. The price is space: three copies means a third of the raw capacity is usable, and you want to leave some of that free.</p>
-<p>We felt that price in week seven, when Ceph was 75% full. More SSDs weren't coming that week, but we did have a NAS with two big hard drives in a mirror. I added it to Cinder as a second volume type, then moved the build runners, the package cache and the file storage onto it. Databases stayed on the SSDs. By the evening, Ceph was down to 36%.</p>
+<p>When it fills up and more SSDs aren't coming, a NAS with big hard drives makes a good second tier. Add it to Cinder as its own volume type, then move build folders, caches and file shares onto it. Databases stay on the SSDs.</p>
 <p>Because the disks live in Ceph, a virtual machine isn't tied to one server. That's what makes live migration cheap: the memory has to move, and the disk stays where it is.</p>
 
 <h2>Run a small one yourself</h2>
@@ -93,17 +92,17 @@ ceph osd pool set volumes min_size 2</code></pre>
 </div>
 
 <h2>The Nova settings I'd check first</h2>
-<p>Nova decides where machines run. When the same servers also hold the storage and the control plane, I want these three set on purpose:</p>
+<p>Nova decides where machines run. When the same servers also hold the storage and the control plane, set these three on purpose:</p>
 <pre><code>[DEFAULT]
 ram_allocation_ratio = 1.0
-reserved_host_memory_mb = 32768
+reserved_host_memory_mb = 16384
 resume_guests_state_on_host_boot = true</code></pre>
 <p>The first two stop Nova from promising memory that isn't there, and keep some back for Ceph and the cloud's own services. How much to reserve depends on your servers.</p>
-<p>The third matters more here than in most places, because you can't take power for granted. The cloud has to come back without me. This setting starts the machines again after a server reboots, and it's off by default. Get the name exactly right, because Nova won't stop you if it doesn't know an option. I read the value back from the running service instead of trusting the file.</p>
-<p>A small <code>systemd</code> timer does the rest. For the first 30 minutes after a boot, it restarts any control service that came up unhealthy, which usually means it started before its database was ready.</p>
+<p>The third matters most where you can't take power for granted, because the cloud has to come back without you. It starts the machines again after a server reboots, and it's off by default. Get the name exactly right, because Nova won't stop you if it doesn't know an option. Read the value back from the running service instead of trusting the file.</p>
+<p>A small <code>systemd</code> timer can do the rest: for the first half hour after a boot, restart any control service that came up unhealthy. It usually means the service started before its database was ready.</p>
 
 <h2>Write the environments down</h2>
-<p>Development, staging, production, AI and the shared tools each get their own project, with their own networks and limits, all in code. Here's the sort of rule I mean, where a database only listens to the apps next to it:</p>
+<p>Give development, staging and production a project each, with their own networks and limits, all in code. Here's the sort of rule I mean, where a database only listens to the apps next to it:</p>
 <pre><code>resource "openstack_networking_secgroup_rule_v2" "db_from_app" {
   security_group_id = openstack_networking_secgroup_v2.db.id
   direction         = "ingress"
@@ -116,20 +115,21 @@ resume_guests_state_on_host_boot = true</code></pre>
 <p>A change is a merge request, and <code>tofu plan</code> shows what it would do. Read the plan for what it removes, not only for what it adds.</p>
 
 <h2>Prove it</h2>
-<p>Before anyone depended on it, the cloud had to pass an acceptance test:</p>
+<p>Before you depend on it, make it pass an acceptance test:</p>
 <ul>
-  <li>Start a machine with its disk on Ceph, and reach it from the office</li>
+  <li>Start a machine with its disk on Ceph, and reach it from your laptop</li>
   <li>Live-migrate it to another server while it's running</li>
   <li>See the GPU from inside a virtual machine</li>
+  <li>Reboot a whole server while machines are running on the cloud</li>
 </ul>
-<p>The reboot drills came a few weeks later, with real work running on the cloud. In the first one, Ceph kept accepting writes on two copies, and it was fully healthy again two minutes after the server came back. In both, the virtual machines resumed by themselves.</p>
+<p>The last one is the real exam. Ceph should keep accepting writes on two copies and be healthy again a few minutes after the server returns. The virtual machines should resume by themselves.</p>
 
 <h2>If you're about to build one</h2>
 <ul>
   <li><b>Get the clocks right first.</b> Ceph's monitors complain at 50 ms of drift.</li>
   <li><b>Run long jobs in <code>tmux</code> and log them to a file.</b> Your laptop can sleep and the install carries on.</li>
   <li><b>Take down one server at a time,</b> and wait for Ceph to be healthy before the next.</li>
-  <li><b>Write down each decision and the reason.</b> Future you is a colleague too.</li>
+  <li><b>Write down each decision and the reason.</b> You will forget.</li>
   <li><b>Reboot something on purpose.</b> It's the quickest way to trust what you built.</li>
 </ul>
 <div class="go"><a href="../watching-apps/">Next: Metrics, logs and traces: what each one is for</a><a href="../">All posts</a></div>

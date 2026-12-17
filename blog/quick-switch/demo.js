@@ -50,7 +50,7 @@
     draw();
   });
 
-  const steps = [...document.querySelectorAll("#steps li")], at = [300, 600, 1500, 1700];   // the measured times
+  const steps = [...document.querySelectorAll("#steps li")], at = [400, 800, 1400, 1800];
   $("go").addEventListener("click", () => {
     if (!working) return tell("The switch script checks first, and it refuses: the worker is off. Start it, then try again.");
     switching = true;
@@ -58,11 +58,11 @@
     tell("Switching…");
     const start = performance.now();
     const tick = now => {
-      const t = Math.min(1700, Math.max(0, now - start));
+      const t = Math.min(1800, Math.max(0, now - start));
       $("clock").textContent = (t / 1000).toFixed(1) + " s";
       steps.forEach((s, i) => s.classList.toggle("done", t >= at[i]));
-      while (queue.length && t > 300 + 200 / (queue.length + 1)) { newRows.push(queue.shift()); draw(); }
-      if (t < 1700) return requestAnimationFrame(tick);
+      while (queue.length && t > 400 + 300 / (queue.length + 1)) { newRows.push(queue.shift()); draw(); }
+      if (t < 1800) return requestAnimationFrame(tick);
       moved = true; switching = false; working = true;
       $("sync").classList.add("moved");
       tell(`Done. nginx now forwards to the new server, and all ${newRows.length} messages are there. Send another one.`);

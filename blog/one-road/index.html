@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>One pipeline for more than 25 projects | Joseph John</title>
+<title>One pipeline for every project | Joseph John</title>
 <meta name="description" content="Build once, deploy by digest, test the running container, and roll back automatically when the smoke test fails.">
-<meta property="og:title" content="One pipeline for more than 25 projects">
+<meta property="og:title" content="One pipeline for every project">
 <meta property="og:description" content="Build once, deploy by digest, test the running container, and roll back automatically when the smoke test fails.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://eriteria.github.io/blog/one-road/">
@@ -19,7 +19,7 @@
 <header class="top">
   <div class="in">
     <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
-    <h1>One pipeline for more than 25 projects</h1>
+    <h1>One pipeline for every project</h1>
     <p class="what">Build once, deploy by digest, test the running container, and roll back automatically when the smoke test fails.</p>
   </div>
 </header>
@@ -27,8 +27,8 @@
 <figure class="shot"><img src="../../images/blog/road.svg" width="800" height="450" alt="A kitchen pass where a dish is cooked, inspected and covered with a tag"></figure>
 <article>
 <p class="when">December 2026</p>
-<p>More than 25 of our projects share one GitLab pipeline. They're written in different languages by different people, and they ship the same way. The short version is a kitchen: a dish is cooked once, inspected, and that same plate goes to the table.</p>
-<p>Here's the longer version.</p>
+<p>Once you have more than a couple of projects, each with its own way to deploy, you spend your evenings remembering which is which. One shared pipeline fixes that, whatever language each project is in. The short version is a kitchen: a dish is cooked once, inspected, and that same plate goes to the table.</p>
+<p>Here's the longer version, using GitLab.</p>
 
 <h2>What runs, and when</h2>
 <p>The Git ref decides how far a change travels:</p>
@@ -36,28 +36,28 @@
   <li><b>Branch</b> Tests, security scans and the contract test. Nothing is deployed</li>
   <li><b>main</b> The same checks, then a deploy to staging, a smoke test and a short k6 load test</li>
   <li><b>Tag v1.4.0</b> Confirms that staging runs exactly this commit, then writes the release notes</li>
-  <li><b>Deploy</b> A button for maintainers. It copies the database first, then puts the release live</li>
+  <li><b>Deploy</b> A button. It copies the database first, then puts the release live</li>
   <li><b>Smoke test</b> Runs against production straight away. If it fails twice, the previous version goes back by itself</li>
 </ol>
-<p>Branch code runs on its own runner, which holds no deploy keys. Only protected branches and tags reach the runner that can deploy, so editing a script in a branch can't touch a live environment.</p>
+<p>Run branch code on a runner of its own that holds no deploy keys, and let only protected branches and tags reach the one that can deploy. Then editing a script in a branch can't touch a live environment.</p>
 
 <h2>One file, shared</h2>
-<p>The jobs live in one repository of templates. A project's pipeline includes a tagged version of the flow and lists its own checks:</p>
+<p>The jobs live in one repository of templates. A project includes a tagged version of them and lists its own checks:</p>
 <pre><code>include:
-  - project: platform/ci-templates
+  - project: shared/pipeline
     ref: v2
-    file: flow.yml
+    file: release.yml
 
-verify:
+test:
   extends: .checks
-  stage: verify
-  script: [bash ci/verify.sh]
+  stage: test
+  script: [bash scripts/test.sh]
 
 contract:
   extends: .checks
   stage: contract
-  script: [bash ci/contract.sh]</code></pre>
-<p>The tag on <code>ref</code> matters. An improvement gets a new version and the projects move to it deliberately, so a change of mine can't surprise somebody in the middle of their release. Each check is a plain script, which means it can also be run by hand.</p>
+  script: [bash scripts/contract.sh]</code></pre>
+<p>The tag on <code>ref</code> matters. An improvement gets a new version and the projects move to it deliberately, so a change to the pipeline can't surprise a project in the middle of a release. Each check is a plain script, which means it can also be run by hand.</p>
 
 <h2>Build once, deploy by digest</h2>
 <p>A tag like <code>shop:latest</code> is a label that can be moved to another image. A digest is a hash of the image itself, so it can only ever mean one thing. When the pipeline builds an image, it passes the digest to the deploy job:</p>
@@ -65,21 +65,21 @@ contract:
 # digest: sha256:9f2c…
 
 # what the deploy job receives
-IMAGES="api=$REGISTRY/shop-api@sha256:9f2c…"</code></pre>
-<p>There's one exception. A few websites bake their settings into the JavaScript at build time, so they need a second build for production. It uses the same approved commit.</p>
+IMAGE="$REGISTRY/shop-api@sha256:9f2c…"</code></pre>
+<p>The exception is a website that bakes its settings into the JavaScript at build time. It needs a second build for production, from the same approved commit.</p>
 
 <h2>The release gate</h2>
-<p>QA tests on staging. A tag should mean "this is what QA approved", so the pipeline compares the two before it makes a release. In short:</p>
-<pre><code>running="$(deploy_status staging)"
+<p>A tag should mean "this is what was tested on staging", so compare the two before making a release. In short:</p>
+<pre><code>running="$(curl -s https://staging.example.com/version | jq -r .commit)"
 
 if [ "$running" != "$CI_COMMIT_SHA" ]; then
-  echo "REFUSED: staging isn't running this commit"
+  echo "Staging isn't running this commit, so there's no release"
   exit 1
 fi</code></pre>
-<p>It's a few lines of shell, and it removes a whole class of mistake, like tagging a commit that was merged five minutes after QA finished.</p>
+<p>It's a few lines of shell, and it removes a whole class of mistake, like tagging a commit that was merged five minutes after the testing finished.</p>
 
 <h2>Test the container, not only the code</h2>
-<p>Unit tests can pass while the image itself is broken. So the contract test starts the real container next to a throwaway database and checks how it behaves. The full list for a new app:</p>
+<p>Unit tests can pass while the image itself is broken. A contract test starts the real container next to a throwaway database and checks how it behaves:</p>
 <ul>
   <li>It runs as a normal user, not root</li>
   <li>Migrations are a separate step, never something the app does when it starts</li>
@@ -89,19 +89,18 @@ fi</code></pre>
   <li>Logs are JSON with the standard fields, and carry no credentials</li>
   <li>On <code>SIGTERM</code> it finishes its open requests and exits with 0</li>
 </ul>
-<p>Older apps joined with the basics and pick up the rest as they grow.</p>
 <p>The last one is easy to forget. Every deploy stops the old container, and an app that ignores <code>SIGTERM</code> gets killed in the middle of somebody's request.</p>
 
 <h2>Building on a slow connection</h2>
-<p>All of this has to run on the internet connection and the machines we have. I measured about 40 Mbit/s, shared by everything in the data centre, and it shaped the pipeline more than any best-practice guide did.</p>
+<p>On a connection of a few dozen megabits, shared with everything else, downloads shape the pipeline more than any best-practice guide does.</p>
 <dl>
-  <dt>Docker Hub limits</dt><dd>It counts pulls by IP address, and our whole data centre shares one. We hit <code>429 Too Many Requests</code> quickly. Now a job copies the tools we use into our own registry, and base images come through a public mirror of Docker Hub, with the same digests.</dd>
-  <dt>Packages</dt><dd>npm and Python packages come through a cache on our own network, so each one crosses the slow link once.</dd>
-  <dt>Timeouts</dt><dd>Ubuntu's package servers still time out now and then, so a failed check runs once more by itself. The cost is that a real failure also runs twice, and I'll take that over people learning to ignore red pipelines.</dd>
-  <dt>iPhone apps</dt><dd>Apple needs a Mac, so an ordinary iMac is the build machine. It takes one job at a time.</dd>
+  <dt>Docker Hub limits</dt><dd>It counts pulls by IP address, and everything behind one router shares that address. Sooner or later you meet <code>429 Too Many Requests</code>. Copy the tools you use into your own registry, and pull base images through a mirror of Docker Hub, with the same digests.</dd>
+  <dt>Packages</dt><dd>Put a cache for npm and Python packages on your own network, so each one crosses the slow link once.</dd>
+  <dt>Timeouts</dt><dd>Package servers time out now and then, so let a failed check run once more by itself. The cost is that a real failure also runs twice. I'd take that over learning to ignore red pipelines.</dd>
+  <dt>iPhone apps</dt><dd>Apple needs a Mac, and an ordinary one can be a build machine. Give it one job at a time.</dd>
 </dl>
-<p>My favourite is the build server. It's an older machine with two consumer SSDs, and under steady builds they dropped to about 4 MB/s. What it did have was plenty of memory. So for a month, Docker and the builds lived in a RAM disk:</p>
-<pre><code>mount -t tmpfs -o size=100G tmpfs /srv/ci-ram</code></pre>
+<p>My favourite trick is for an old machine with cheap SSDs. Under steady builds, consumer drives without their own memory can drop to a few megabytes a second. If the machine has RAM to spare, let Docker and the builds live there:</p>
+<pre><code>mount -t tmpfs -o size=64G tmpfs /mnt/builds</code></pre>
 <p>A RAM disk loses everything at a reboot, which is a problem for a database and no problem at all for a build folder.</p>
 
 <h2>See where a mistake stops</h2>
@@ -116,15 +115,15 @@ fi</code></pre>
     <label><input type="radio" name="mistake" value="start"> a setting that's only wrong in production</label>
   </fieldset>
   <p><button class="btn hot" id="go" type="button">Send it</button> <span class="live">Production runs <b id="version">v1.4.0</b></span></p>
-  <ol id="stations"><li>Tests</li><li>Scans</li><li>Contract</li><li>Staging</li><li>QA</li><li>Deploy</li><li>Smoke test</li></ol>
+  <ol id="stations"><li>Tests</li><li>Scans</li><li>Contract</li><li>Staging</li><li>Review</li><li>Deploy</li><li>Smoke test</li></ol>
   <p class="tell" id="tell" role="status">A good change. Send it.</p>
 </div>
 
 <h2>When production says no</h2>
-<p>Before a deploy, the script takes a dump of the app's database. If that copy fails, the deploy stops there and production isn't touched.</p>
+<p>Before a deploy, take a dump of the app's database. If that copy fails, stop there and leave production alone.</p>
 <p>Afterwards, the smoke test calls the live app. It retries once, so a network blip doesn't undo a good release. A second failure starts the rollback, which puts the previous release back.</p>
 <p>The rollback leaves the database alone. Restoring the copy would also throw away everything people wrote since the deploy, and that's a decision for a person. It's also why a migration should work with both the old and the new version of the app.</p>
-<div class="go"><a href="../cloud/">Next: How I built a private cloud from bare servers</a><a href="../">All posts</a></div>
+<div class="go"><a href="../cloud/">Next: A private cloud on modest hardware</a><a href="../">All posts</a></div>
 </article>
 </main>
 <script src="demo.js"></script>
