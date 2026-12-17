@@ -19,7 +19,7 @@
     for (const top of tops) for (let i = 0; i < 5; i++) ports.push({ rack, x: x + 32 + i * 36, y: top + 35, end: null });
   const portAt = (x, y) => ports.find(p => p.x === x && p.y === y);
 
-  const N = 16;
+  const N = 20, FLOOR = 692; // the bottom edge of the picture, less half a cable
   const cables = [...svg.querySelectorAll(".cable")].map(g => {
     const [x1, y1, x2, y2, length] = g.dataset.rope.split(" ").map(Number);
     const points = Array.from({ length: N }, (_, i) => {
@@ -44,7 +44,7 @@
         const vx = (p.x - p.px) * .975, vy = (p.y - p.py) * .975;
         p.px = p.x; p.py = p.y;
         p.x += vx; p.y += vy + .32;
-        if (p.y > 610) { p.y = 610; p.px += (p.x - p.px) * .3; }
+        if (p.y > FLOOR) { p.y = FLOOR; p.px += (p.x - p.px) * .3; }
         p.x = Math.max(70, Math.min(830, p.x));
       }
       for (let pass = 0; pass < 14; pass++) {
@@ -52,7 +52,7 @@
           const at = end.port || end.held;
           if (!at) continue;
           points[end.tip].x = at.x; points[end.tip].y = at.y;
-          if (end.port) { points[end.next].x = at.x; points[end.next].y = at.y + gap; }
+          if (end.port) { points[end.next].x = at.x; points[end.next].y = Math.min(at.y + gap, FLOOR); }
         }
         for (let i = 1; i < N; i++) {
           const a = points[i - 1], b = points[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;

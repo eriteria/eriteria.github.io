@@ -144,7 +144,8 @@ sdk.start();</code></pre>
   <dt>Tempo</dt><dd>Stores the traces and joins the spans by trace ID</dd>
   <dt>Grafana</dt><dd>Queries all three, so a log line is one click from its trace</dd>
 </dl>
-<p>The monitoring itself is watched from outside. It sends a regular heartbeat to an independent service, and if the heartbeat stops, we get an email.</p>
+<p>All of it runs on one virtual machine, so how long we keep things is a budget. Metrics stay for 30 days, logs for 60 and traces for 7, because a trace is rarely worth much after the week it happened.</p>
+<p>It also lives in the same building as everything it watches. If the power goes, the monitoring goes with it and can't tell anyone. So it sends a regular heartbeat to an independent service outside, and if the heartbeat stops, that service emails us.</p>
 <div class="go"><a href="../quick-switch/">Next: Moving a live app in 1.7 seconds</a><a href="../">All posts</a></div>
 </article>
 </main>

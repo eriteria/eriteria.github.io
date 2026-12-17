@@ -145,6 +145,7 @@ footer p{margin-top:20px;color:#cfe6e6}
 .shot img{border-radius:10px;box-shadow:0 24px 50px -20px #06232ccc}
 article{max-width:760px;font-size:18px;margin:0 auto;padding:40px 20px clamp(56px,8vw,96px)}
 article h2{font-size:30px;margin-top:48px}
+article>h3{font-size:21px;margin-top:32px}
 article p,article ul{margin:16px 0 0}
 article li{margin-top:6px}
 pre{overflow-x:auto;background:var(--night);color:#e4f3f1;border-radius:8px;padding:20px 22px;font:15px/1.6 ui-monospace,Consolas,monospace;margin:22px 0 0}

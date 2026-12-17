@@ -45,8 +45,9 @@
 </div>
 <p class="note">These are the measured times of the final switch. The messages are made up.</p>
 
-<h2>Why not logical replication?</h2>
+<h2>What I had to work with</h2>
 <p>PostgreSQL can stream its own changes, and that was my first plan. It needs <code>wal_level=logical</code>, a server setting that takes a restart, and I only had the app's own login on the old database. Triggers need nothing more than owning the tables.</p>
+<p>The new cloud couldn't reach the old site either, and I didn't want the move to depend on a VPN tunnel. So the worker ran at the old site and pushed the changes out over the internet, using TLS with a certificate on both ends. If the connection dropped, the changes waited in the queue and the app never noticed.</p>
 
 <h2>Capture each write in its own transaction</h2>
 <p>An <code>AFTER</code> trigger on every table writes each change to a queue table. Simplified:</p>
@@ -71,11 +72,12 @@ with new.transaction():
 # only once the new database has committed
 old.run("DELETE FROM sync.changes WHERE id = ANY(%s)", ids(rows))</code></pre>
 <p>If the worker dies before the commit, nothing happened and it reads the same rows again. If it dies between the commit and the delete, it also reads them again, but the new database remembers which IDs it has applied and skips them.</p>
-<p>Three details earned their place:</p>
+<p>Four details earned their place:</p>
 <ul>
   <li><b>No "last ID seen".</b> Transactions can commit out of order, so a lower ID may appear after a higher one. Deleting exactly the rows that were applied means none of them is skipped.</li>
   <li><b>Upserts.</b> With <code>INSERT … ON CONFLICT DO UPDATE</code>, a row that already arrived in the first copy can be replayed safely.</li>
   <li><b><code>session_replication_role = replica</code></b> during the replay. It turns off foreign-key checks and the new database's own triggers, so nothing fires twice.</li>
+  <li><b>An explicit encoding.</b> The old database was created as <code>SQL_ASCII</code>, which means PostgreSQL never checked what the text was. The first batch failed on it and waited safely in the queue until I set <code>client_encoding=UTF8</code> on the connection.</li>
 </ul>
 
 <h2>Try hard to break it</h2>

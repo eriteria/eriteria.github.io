@@ -92,6 +92,18 @@ fi</code></pre>
 <p>Older apps joined with the basics and pick up the rest as they grow.</p>
 <p>The last one is easy to forget. Every deploy stops the old container, and an app that ignores <code>SIGTERM</code> gets killed in the middle of somebody's request.</p>
 
+<h2>Building on a slow connection</h2>
+<p>All of this has to run on the internet connection and the machines we have. I measured about 40 Mbit/s, shared by everything in the data centre, and it shaped the pipeline more than any best-practice guide did.</p>
+<dl>
+  <dt>Docker Hub limits</dt><dd>It counts pulls by IP address, and our whole data centre shares one. We hit <code>429 Too Many Requests</code> quickly. Now a job copies the tools we use into our own registry, and base images come through a public mirror of Docker Hub, with the same digests.</dd>
+  <dt>Packages</dt><dd>npm and Python packages come through a cache on our own network, so each one crosses the slow link once.</dd>
+  <dt>Timeouts</dt><dd>Ubuntu's package servers still time out now and then, so a failed check runs once more by itself. The cost is that a real failure also runs twice, and I'll take that over people learning to ignore red pipelines.</dd>
+  <dt>iPhone apps</dt><dd>Apple needs a Mac, so an ordinary iMac is the build machine. It takes one job at a time.</dd>
+</dl>
+<p>My favourite is the build server. It's an older machine with two consumer SSDs, and under steady builds they dropped to about 4 MB/s. What it did have was plenty of memory. So for a month, Docker and the builds lived in a RAM disk:</p>
+<pre><code>mount -t tmpfs -o size=100G tmpfs /srv/ci-ram</code></pre>
+<p>A RAM disk loses everything at a reboot, which is a problem for a database and no problem at all for a build folder.</p>
+
 <h2>See where a mistake stops</h2>
 <p>Give your change a problem, send it, and watch which stage catches it.</p>
 <div class="demo">
