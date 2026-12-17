@@ -66,9 +66,12 @@ $$ LANGUAGE plpgsql;</code></pre>
 <h2>Compare, then compare again</h2>
 <p>Every table was compared on both sides, over a million rows in all, and they were identical. The uploaded files got the same treatment.</p>
 
-<h2>The detail worth knowing</h2>
-<p>A database hands out IDs from counters. Copying rows doesn't move those counters, so the new database could offer number 501 when 501 is already taken. Some counters aren't even attached to the table they serve, so the usual lookup walks past them.</p>
-<p>That's why <em>every</em> counter gets lined up and checked in its own step, before any traffic moves. If you take one thing from this post, take that.</p>
+<h2>Why I switched twice</h2>
+<p>The 1.7 seconds was the second run. The first took 1.0 second and every step reported success. Then new messages wouldn't send.</p>
+<p>The old side was still ready, so about five minutes after the switch, people were back on it. No messages were lost, and I had time to look properly.</p>
+<p>The cause was the ID counters. A database hands out IDs from counters, and copying rows doesn't move them, so the new database can offer number 501 when 501 is already taken. My script did move the counters, but five of them weren't attached to the columns they served, and the usual lookup walks past those.</p>
+<p>So I taught the script to find <em>every</em> counter, and to refuse to move any traffic until each one is proven to be ahead. I made a fresh copy, compared every table again and switched. That was 17 minutes after the first try, and this time it stayed.</p>
+<p>If you take one thing from this post, check your counters. If you take two, keep the way back open.</p>
 
 <h2>nginx opens the new door</h2>
 <p>People reached the app through nginx on the old server. I kept it there and gave it a new job: pass every request on to the new home.</p>
