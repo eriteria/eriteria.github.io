@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving a live app in 1.7 seconds | Joseph John</title>
+<meta name="description" content="Move the data first, keep both sides in step, and the switch itself becomes the small part.">
+<meta property="og:title" content="Moving a live app in 1.7 seconds">
+<meta property="og:description" content="Move the data first, keep both sides in step, and the switch itself becomes the small part.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://eriteria.github.io/blog/quick-switch/">
+<meta property="og:image" content="https://eriteria.github.io/images/blog/switch.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c3a47">
+<link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
+    <h1>Moving a live app in 1.7 seconds</h1>
+    <p class="what">Move the data first, keep both sides in step, and the switch itself becomes the small part.</p>
+  </div>
+</header>
+<main>
+<figure class="shot"><img src="../../images/blog/switch.svg" width="800" height="450" alt="A stopwatch between two server racks joined by a cable"></figure>
+<article>
+<p class="when">December 2026</p>
+<p>People message and call each other on this app all day. It had to move to our new cloud, with its database and its files, and a long maintenance window was off the table.</p>
+<p>So I turned the job around. The data would move first, while everyone kept working, and the switch would come last.</p>
+
+<h2>Be the one who switches</h2>
+<p>Here's the whole idea in miniature. Send some messages, stop the worker, send a few more, start it again. When you're happy, make the switch. It takes exactly as long as the real one did.</p>
+<div class="demo" id="sync">
+  <div class="sides">
+    <div><h3>Old home <b id="oldCount">3</b></h3><ol id="old"></ol></div>
+    <div><h3>The list <b id="listCount">0</b></h3><ol id="list"></ol></div>
+    <div><h3>New home <b id="newCount">3</b></h3><ol id="new"></ol></div>
+  </div>
+  <p><button class="btn hot" id="send" type="button">Send a message</button> <button class="btn" id="worker" type="button">Stop the worker</button></p>
+  <p class="tell" id="tell" role="status">The first copy is done, so both homes match.</p>
+  <ol id="steps"><li>Old app stops taking writes</li><li>Last changes arrive</li><li>ID counters line up</li><li>Traffic goes to the new home</li></ol>
+  <p><button class="btn" id="go" type="button">Make the switch</button> <output id="clock">0.0 s</output></p>
+</div>
+<p class="note">The total is the measured time. The split between the steps is for show.</p>
+
+<h2>Catch every write where it happens</h2>
+<p>First I copied the database across, which took under a minute. From then on, every change had to follow.</p>
+<p>A small trigger on each table writes the change into a list, in the same transaction as the change itself. This is the idea, simplified:</p>
+<pre><code>CREATE FUNCTION sync.capture() RETURNS trigger AS $$
+BEGIN
+  INSERT INTO sync.changes (table_name, operation, row_data)
+  VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(COALESCE(NEW, OLD)));
+  RETURN NULL;
+END
+$$ LANGUAGE plpgsql;</code></pre>
+<p>Being in the same transaction is the whole trick. If the app's write is saved, its entry is on the list. If the write is undone, the entry goes with it. The app needs no changes at all.</p>
+<p>A worker reads the list, plays each change on the new database, and crosses it off only once it has landed. It ran less than a second behind.</p>
+
+<h2>Try hard to break it</h2>
+<p>Before it went near real data, I attacked it on my own machine: ten busy sessions writing at once while I killed the worker 10 times, crashed it 20 times at the worst possible moment and cut the network.</p>
+<p class="three"><span><b>0</b> tables different at the end</span></p>
+<p>Then came a rehearsal on staging, with the real app on top. Every part had its turn there before it was trusted with the real thing.</p>
+
+<h2>Compare, then compare again</h2>
+<p>Every table was compared on both sides, over a million rows in all, and they were identical. The uploaded files got the same treatment.</p>
+
+<h2>The detail worth knowing</h2>
+<p>A database hands out IDs from counters. Copying rows doesn't move those counters, so the new database could offer number 501 when 501 is already taken. Lining up <em>every</em> counter, and checking each one, is its own step in the switch. If you take one thing from this post, take that.</p>
+
+<h2>The recipe</h2>
+<ul>
+  <li>Copy first, while people work</li>
+  <li>Capture each change in the same transaction</li>
+  <li>Rehearse with the real app</li>
+  <li>Script the switch, so it runs the same way every time</li>
+  <li>Keep the old side ready until the new one has proved itself</li>
+</ul>
+<div class="go"><a href="../one-road/">Next: Nobody cooks it twice</a><a href="../">All posts</a></div>
+</article>
+</main>
+<script src="demo.js"></script>
+</body>
+</html>

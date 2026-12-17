@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How I built a private cloud from bare servers | Joseph John</title>
+<meta name="description" content="From a rack of empty servers to a tested OpenStack cloud in under two weeks.">
+<meta property="og:title" content="How I built a private cloud from bare servers">
+<meta property="og:description" content="From a rack of empty servers to a tested OpenStack cloud in under two weeks.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://eriteria.github.io/blog/cloud/">
+<meta property="og:image" content="https://eriteria.github.io/images/blog/cloud.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c3a47">
+<link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
+    <h1>How I built a private cloud from bare servers</h1>
+    <p class="what">From a rack of empty servers to a tested OpenStack cloud in under two weeks.</p>
+  </div>
+</header>
+<main>
+<figure class="shot"><img src="../../images/blog/cloud.svg" width="800" height="450" alt="A cloud with four small buildings on it, joined by cables to a server rack"></figure>
+<article>
+<p class="when">December 2026</p>
+<p>A public cloud gives you a server in a minute. I wanted the same thing on our own hardware: ask for a machine in code, get it, and know exactly where the data lives.</p>
+<p>We had the servers. Under two weeks after the installs began, they were a tested OpenStack cloud. This is how I went about it.</p>
+
+<h2>Decide first, install second</h2>
+<p>Most of a cloud can be changed later. A few choices are poured in concrete, so I settled those before touching an installer:</p>
+<dl>
+  <dt>Disks</dt><dd>Ceph, the storage layer, wants whole, empty disks of its own. The operating system lives somewhere else.</dd>
+  <dt>Networking</dt><dd>I picked OVN for the virtual networks. Changing that later means rebuilding the networking, so it's worth a proper think.</dd>
+  <dt>GPUs</dt><dd>Handing a graphics card to one virtual machine starts with how the host boots. I prepared that early for the AI work.</dd>
+  <dt>Roles</dt><dd>Every server does every job: control, compute and storage. An odd number of them keeps the databases and queues able to vote on who is in charge.</dd>
+</dl>
+
+<h2>Build it in layers</h2>
+<p>Each layer stands on the one below, so I finished and checked one before starting the next.</p>
+<ol class="layers">
+  <li><b>Environments</b> OpenTofu: networks, rules and machines, written as code</li>
+  <li><b>OpenStack</b> Kolla-Ansible: every cloud service in its own container</li>
+  <li><b>Ceph</b> One pool of storage made from all the servers' disks</li>
+  <li><b>Ubuntu</b> The same small install on every server, with clocks in sync</li>
+</ol>
+<p>Ceph is the part I enjoy most. It keeps several copies of everything on different servers, so a virtual machine's disk belongs to the whole cluster and not to one box. That's what lets a running machine move from one server to another while people keep using it.</p>
+
+<h2>Run a small one yourself</h2>
+<p>This is a pretend cluster of four servers. Start a machine, tap one to move it, then restart a server and watch what stays up.</p>
+<div class="demo">
+  <ul id="servers"></ul>
+  <p><button class="btn hot" id="add" type="button">Start a machine</button></p>
+  <p class="tell" id="tell" role="status">Three machines are running. Each has its disk stored on three different servers.</p>
+</div>
+
+<h2>Write the environments down</h2>
+<p>Development, staging, production, AI and the shared tools each get their own project, with their own networks and limits. All of it is code. Here's the sort of rule I mean, where a database only listens to the apps next to it:</p>
+<pre><code>resource "openstack_networking_secgroup_rule_v2" "db_from_app" {
+  security_group_id = openstack_networking_secgroup_v2.db.id
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 5432
+  port_range_max    = 5432
+  remote_ip_prefix  = var.app_subnet
+}</code></pre>
+<p>A change is a merge request. Somebody can read it, question it and see its history, and the next person can learn the whole setup by reading one repository.</p>
+
+<h2>Prove it</h2>
+<p>A cloud is ready when it has passed a test, so I gave it an exam:</p>
+<ul>
+  <li>Start a machine from shared storage and reach it from the office</li>
+  <li>Move it to another server while it's running</li>
+  <li>Use a GPU from inside a virtual machine</li>
+  <li>Reboot a whole server on purpose</li>
+</ul>
+<p>In the reboot drills, the machines came back by themselves and the storage healed itself. Nobody typed a thing.</p>
+
+<h2>If you're about to build one</h2>
+<ul>
+  <li><b>Get the clocks right first.</b> Ceph is strict about time.</li>
+  <li><b>Run long jobs in <code>tmux</code> and log them to a file.</b> Your laptop can sleep and the install carries on.</li>
+  <li><b>Write down each decision and the reason.</b> Future you is a colleague too.</li>
+  <li><b>Reboot something on purpose.</b> It's the quickest way to trust what you built.</li>
+</ul>
+<div class="go"><a href="../watching-apps/">Next: The gateman, the incident book and the waybill</a><a href="../">All posts</a></div>
+</article>
+</main>
+<script src="demo.js"></script>
+</body>
+</html>

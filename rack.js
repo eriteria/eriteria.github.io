@@ -1,8 +1,8 @@
 // The server racks at the top of the home page.
-// Cables are small rope simulations, the drives are a step sequencer, and a robot plugs loose cables back in.
+// Cables are small rope simulations, the drives light up, and a robot plugs loose cables back in.
 {
   const $ = id => document.getElementById(id);
-  const svg = $("racks"), bot = $("bot"), eyes = $("eyes"), status = $("status"), play = $("play");
+  const svg = $("racks"), bot = $("bot"), eyes = $("eyes"), status = $("status");
   const NS = "http://www.w3.org/2000/svg";
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const make = (name, attrs, parent) => {
@@ -95,11 +95,12 @@
     if (now.size && !down.size) downSince = performance.now();
     [0, 1, 2].forEach(r => {
       $("rack" + r).classList.toggle("down", now.has(r));
-      if (audio) audio.tracks[r].gain.setTargetAtTime(now.has(r) ? 0 : 1, audio.ctx.currentTime, .04);
     });
     for (const c of cables) c.lines[2].classList.toggle("on", c.ends.every(e => e.port));
     const loose = ends.some(e => !e.port);
-    if (now.size) say("Robot on the way…");
+    svg.classList.toggle("rerouted", loose);
+    if (now.size && loose) say("Robot on the way…");
+    else if (now.size) say(`Rack ${[...now][0] + 1} has no cable to the others. Plug one in.`);
     else if (down.size) say(`Back up in ${((performance.now() - downSince) / 1000).toFixed(1)} seconds.`);
     else if (loose) say("Rerouted. Everything is still up.");
     else say("All plugged in. Try two cables at once.");
@@ -120,7 +121,6 @@
     end.port = port;
     port.end = end;
     sparks(port);
-    beep(660, .09);
     check();
     wake();
   }
@@ -149,7 +149,7 @@
     if (job) {
       const tip = job.cable.points[job.tip];
       if (robot.carrying) {
-        if (!job.goal || job.goal.end) job.goal = job.home.end ? ports.find(p => p.rack === job.home.rack && !p.end) : job.home;
+        if (!job.goal || job.goal.end) job.goal = job.home.end ? ports.filter(p => !p.end).sort((a, b) => Math.hypot(a.x - job.home.x, a.y - job.home.y) - Math.hypot(b.x - job.home.x, b.y - job.home.y))[0] : job.home;
         target = job.goal;
       } else target = tip;
       target = { x: target.x, y: target.y - 44 };
@@ -211,7 +211,10 @@
       end.held = null;
       end.looseAt = performance.now();
       const near = ports.filter(p => !p.end).map(p => [Math.hypot(p.x - hand.x, p.y - hand.y), p]).sort((a, b) => a[0] - b[0])[0];
-      if (near[0] < 34) plugIn(end, near[1]);
+      if (near[0] < 34) {
+        end.home = near[1]; // the robot brings it back here from now on
+        plugIn(end, near[1]);
+      }
       wake();
     };
     end.el.addEventListener("pointerup", drop);
@@ -239,135 +242,27 @@
     for (const p of cable.points.slice(-5)) { p.px -= 9; p.py += 7; }
   });
 
-  /* ---------- Music: one part per rack, eight steps each ---------- */
+  /* ---------- Drives: tap one to switch its light, tap the robot for a wave ---------- */
 
-  const STEP = 60 / 104 / 2;
-  const tune = ["10011010", "10010100", "10110101"].map(bar => [...bar].map(Number));
-  const BASS = [45, 41, 48, 43];
-  const LEAD = [[69, 72, 76, 79, 76, 72, 74, 72], [69, 72, 77, 81, 77, 72, 74, 72], [67, 72, 76, 79, 76, 72, 74, 72], [67, 71, 74, 79, 74, 71, 72, 74]];
-  const hertz = note => 440 * 2 ** ((note - 69) / 12);
-  let audio = null, timer = 0, step = 0, nextAt = 0;
-
-  function sound() {
-    if (!audio) {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const master = new GainNode(ctx, { gain: .5 }), squash = new DynamicsCompressorNode(ctx);
-      master.connect(squash).connect(ctx.destination);
-      const tracks = [0, 1, 2].map(r => { const g = new GainNode(ctx, { gain: down.has(r) ? 0 : 1 }); g.connect(master); return g; });
-      const echo = new DelayNode(ctx, { delayTime: STEP * 1.5 }), fade = new GainNode(ctx, { gain: .28 });
-      tracks[2].connect(echo).connect(fade).connect(echo);
-      fade.connect(master);
-      const noise = new AudioBuffer({ length: ctx.sampleRate / 4, sampleRate: ctx.sampleRate });
-      const data = noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      audio = { ctx, master, tracks, noise };
-    }
-    audio.ctx.resume();
-    return audio;
-  }
-
-  function tone(out, at, { from, to = from, type = "sine", level, length }) {
-    const { ctx } = audio, osc = new OscillatorNode(ctx, { type, frequency: from }), vol = new GainNode(ctx, { gain: 0 });
-    osc.frequency.setValueAtTime(from, at);
-    osc.frequency.exponentialRampToValueAtTime(to, at + Math.min(.12, length));
-    vol.gain.setValueAtTime(.0001, at);
-    vol.gain.exponentialRampToValueAtTime(level, at + .006);
-    vol.gain.exponentialRampToValueAtTime(.0001, at + length);
-    osc.connect(vol).connect(out);
-    osc.start(at); osc.stop(at + length + .02);
-  }
-
-  function hiss(out, at, { type, frequency, level, length }) {
-    const { ctx, noise } = audio, src = new AudioBufferSourceNode(ctx, { buffer: noise });
-    const tone = new BiquadFilterNode(ctx, { type, frequency }), vol = new GainNode(ctx, { gain: level });
-    vol.gain.setValueAtTime(level, at);
-    vol.gain.exponentialRampToValueAtTime(.0001, at + length);
-    src.connect(tone).connect(vol).connect(out);
-    src.start(at, 0, length + .02);
-  }
-
-  function hit(rack, s, bar, at) {
-    const out = audio.tracks[rack];
-    if (rack === 0) {
-      if (s === 0 || s === 4) tone(out, at, { from: 150, to: 48, level: 1, length: .3 });
-      else if (s === 3 || s === 6) { hiss(out, at, { type: "bandpass", frequency: 1900, level: .8, length: .1 }); tone(out, at, { from: 420, to: 300, level: .25, length: .07 }); }
-      else tone(out, at, { from: s % 2 ? 300 : 230, to: s % 2 ? 210 : 160, level: .5, length: .16 });
-    } else if (rack === 1) {
-      tone(out, at, { from: hertz(BASS[bar]), type: "triangle", level: .75, length: .42 });
-      tone(out, at, { from: hertz(BASS[bar] + 12), level: .2, length: .25 });
-    } else {
-      tone(out, at, { from: hertz(LEAD[bar][s]), level: .34, length: .55 });
-      tone(out, at, { from: hertz(LEAD[bar][s] + 24), level: .08, length: .12 });
-    }
-  }
-
-  function beep(frequency, length) {
-    if (audio && audio.ctx.state === "running") tone(audio.master, audio.ctx.currentTime, { from: frequency, to: frequency * 1.5, level: .2, length });
-  }
-
-  const drives = [[50, [234, 404]], [340, [212, 466]], [630, [214, 536]]].map(([x, tops], rack) => tops.flatMap((top, half) =>
+  const LIT = ["10011010", "10010100", "10110101"];
+  const drives = [[50, [234, 404]], [340, [212, 466]], [630, [214, 536]]].flatMap(([x, tops], rack) => tops.flatMap((top, half) =>
     [0, 1, 2, 3].map(i => {
-      const s = half * 4 + i;
       const light = make("rect", { x: x + 16 + i * 50, y: top + 16, width: 38, height: 58, rx: 4, class: "drive" }, $("lights" + rack));
-      light.classList.toggle("lit", !!tune[rack][s]);
-      light.addEventListener("click", () => {
-        tune[rack][s] ^= 1;
-        light.classList.toggle("lit", !!tune[rack][s]);
-        const { ctx } = sound();
-        if (!timer || !tune[rack][s]) { if (!timer) hit(rack, s, 0, ctx.currentTime + .02); }
-        flash(light);
-      });
+      light.classList.toggle("lit", LIT[rack][half * 4 + i] === "1");
+      light.addEventListener("click", () => { light.classList.toggle("lit"); flash(light); });
       return light;
     })));
 
-  function flash(light) {
-    if (!still.matches) light.animate([{ fill: "#fff", fillOpacity: 1 }, { fill: getComputedStyle(light).fill, fillOpacity: getComputedStyle(light).fillOpacity }], { duration: 340, easing: "ease-out" });
+  function flash(light, delay = 0) {
+    if (still.matches) return;
+    const { fill, fillOpacity } = getComputedStyle(light);
+    light.animate([{ fill: "#fff", fillOpacity: 1 }, { fill, fillOpacity }], { duration: 420, delay, easing: "ease-out" });
   }
-
-  function schedule() {
-    const { ctx, tracks } = audio;
-    while (nextAt < ctx.currentTime + .12) {
-      const s = step % 8, bar = Math.floor(step / 8) % 4, at = nextAt;
-      for (const part of [0, .5]) hiss(tracks[0], at + part * STEP, { type: "highpass", frequency: 7500, level: part ? .05 : .09, length: .045 });
-      tune.forEach((steps, rack) => { if (steps[s]) hit(rack, s, bar, at); });
-      setTimeout(() => {
-        if (timer) tune.forEach((steps, rack) => { if (steps[s] && !down.has(rack)) flash(drives[rack][s]); });
-      }, Math.max(0, (at - ctx.currentTime) * 1000));
-      nextAt += STEP;
-      step++;
-    }
-  }
-
-  function stop() {
-    if (!timer) return;
-    clearInterval(timer);
-    timer = 0;
-    play.textContent = "Play the servers";
-    svg.classList.remove("playing");
-    say("Grab a cable, or tap the drives.");
-  }
-
-  play.addEventListener("click", () => {
-    if (timer) return stop();
-    const { ctx } = sound();
-    step = 0;
-    nextAt = ctx.currentTime + .08;
-    timer = setInterval(schedule, 25);
-    play.textContent = "Stop the music";
-    svg.classList.add("playing");
-    say("Tap the drives to change the tune.");
-  });
 
   bot.addEventListener("click", () => {
-    sound();
-    beep(520, .12);
     if (!still.matches) $("body").animate([{ transform: "none" }, { transform: "rotate(360deg)" }], { duration: 600, easing: "ease-in-out" });
+    for (const light of drives) flash(light, Math.hypot(light.x.baseVal.value - robot.x, light.y.baseVal.value - robot.y) * 1.6);
   });
-
-  // No music once the racks are off the screen
-  const watch = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stop(); });
-  watch.observe(svg);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
 
   for (let i = 0; i < 900; i++) simulate();
   draw();

@@ -7,9 +7,10 @@ Plain HTML, CSS and a little JavaScript, with nothing to build. GitHub Pages pub
 | File | What it is |
 | --- | --- |
 | `index.html` | The home page |
+| `blog/` | The posts, one folder each. To add one, copy a folder and add a card to `blog/index.html` |
 | `dreamdwelling/` | How DreamDwelling works |
 | `style.css` | The look of every page |
-| `rack.js` | The server racks at the top: cables, music and the robot |
+| `rack.js` | The server racks at the top: cables, lights and the robot |
 
 To see it on your computer, run `python -m http.server` in this folder and open http://localhost:8000.
 

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nobody cooks it twice | Joseph John</title>
+<meta name="description" content="How more than 25 projects share one road to production, explained with a kitchen.">
+<meta property="og:title" content="Nobody cooks it twice">
+<meta property="og:description" content="How more than 25 projects share one road to production, explained with a kitchen.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://eriteria.github.io/blog/one-road/">
+<meta property="og:image" content="https://eriteria.github.io/images/blog/road.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c3a47">
+<link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <nav aria-label="Main"><a href="../../">Joseph John</a><a href="../../blog/">Blog</a><a href="../../#projects">Projects</a></nav>
+    <h1>Nobody cooks it twice</h1>
+    <p class="what">How more than 25 projects share one road to production, explained with a kitchen.</p>
+  </div>
+</header>
+<main>
+<figure class="shot"><img src="../../images/blog/road.svg" width="800" height="450" alt="A kitchen pass where a dish is cooked, inspected and covered with a tag"></figure>
+<article>
+<p class="when">December 2026</p>
+<p>More than 25 of our projects now reach production the same way. They're written in different languages by different people, but they travel one road. When I explain it, I talk about a kitchen.</p>
+
+<h2>The kitchen</h2>
+<dl>
+  <dt>The stations</dt><dd>Each cook works at their own station. That's a feature branch, where a developer can try anything.</dd>
+  <dt>The tasting table</dt><dd>Finished dishes go here, and the cooks try them together. That's the development environment.</dd>
+  <dt>The pass</dt><dd>The head chef lets only finished plates through, and the inspector checks them. That's staging, where QA tests.</dd>
+  <dt>The table</dt><dd>The approved plate gets a number, and that exact plate goes to the customer. That's production.</dd>
+</dl>
+<p>The important part is the last one. <b>Nobody cooks it again.</b></p>
+
+<h2>Build once</h2>
+<p>An app is built into one image, and that image makes the whole trip. What QA approved on staging is, byte for byte, what people use in production.</p>
+<p>Each app also answers <code>/version</code> with the commit it was built from. "Which version is live?" takes one second to answer.</p>
+
+<h2>One recipe, shared</h2>
+<p>The steps live in one shared repository. A project joins with a few lines and gets the whole road:</p>
+<pre><code>include:
+  - project: platform/ci-templates
+    ref: v1
+    file: flow.yml</code></pre>
+<p>When I improve a step, every project gets the improvement. When a new project starts, it starts with everything the others have.</p>
+
+<h2>What happens on the way</h2>
+<ol class="layers">
+  <li><b>Push</b> Tests, a build check and security scans on the code</li>
+  <li><b>Merge</b> The image goes to staging by itself, followed by a quick check and a short load test</li>
+  <li><b>Tag</b> The version QA approved gets a number, like v1.4.0, with its release notes</li>
+  <li><b>Button</b> One person presses deploy. The database is copied first, then the same image goes live</li>
+  <li><b>Check</b> The live app is tested straight away, with automatic rollback built in</li>
+</ol>
+
+<h2>Try to get a mistake past it</h2>
+<p>Everybody makes mistakes. A good road makes sure a customer never meets them. Pick one, send it, and see which station notices.</p>
+<div class="demo">
+  <fieldset><legend>Your change has</legend>
+    <label><input type="radio" name="mistake" value="none" checked> nothing wrong with it</label>
+    <label><input type="radio" name="mistake" value="test"> a sum that adds up wrong</label>
+    <label><input type="radio" name="mistake" value="secret"> a password left in the code</label>
+    <label><input type="radio" name="mistake" value="button"> a button in the wrong place</label>
+    <label><input type="radio" name="mistake" value="start"> a setting that only matters in production</label>
+  </fieldset>
+  <p><button class="btn hot" id="go" type="button">Send it</button> <span class="live">Customers are on <b id="version">v1.4.0</b></span></p>
+  <ol id="stations"><li>Push</li><li>Tests</li><li>Security scan</li><li>Staging</li><li>QA</li><li>Deploy</li><li>Check</li></ol>
+  <p class="tell" id="tell" role="status">A good change. Send it.</p>
+</div>
+
+<h2>A short contract</h2>
+<p>To travel the road, an app promises a few small things: say when it's healthy, say which version it is, share its numbers, and write its logs the standard way. The pipeline checks the promise on every release.</p>
+<p>That contract is what makes 25 projects feel like one. Any of us can open an app we've never seen and know how it ships, where its logs are and how to tell that it's well.</p>
+<div class="go"><a href="../cloud/">Next: How I built a private cloud from bare servers</a><a href="../">All posts</a></div>
+</article>
+</main>
+<script src="demo.js"></script>
+</body>
+</html>

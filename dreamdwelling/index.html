@@ -17,7 +17,7 @@
 <body>
 <header class="top">
   <div class="in">
-    <nav aria-label="Main"><a href="../">Joseph John</a><a href="../#projects">Projects</a><a href="https://github.com/eriteria/dreamdwelling">Code</a></nav>
+    <nav aria-label="Main"><a href="../">Joseph John</a><a href="../blog/">Blog</a><a href="../#projects">Projects</a><a href="https://github.com/eriteria/dreamdwelling">Code</a></nav>
     <h1>How DreamDwelling finds homes near you</h1>
     <p class="what">A real-estate website for Nigeria that searches by distance, filled with made-up homes on real streets.</p>
   </div>
@@ -44,6 +44,16 @@ return (
     ?lat=6.512&amp;lng=3.379&amp;radius=5
     &amp;max_price=100000000</code></pre>
 
+  <h2>Try the search</h2>
+  <p>These dots are the real streets behind the sample homes in Lagos. Click anywhere to move the pin, and drag the slider to change the distance.</p>
+  <div class="demo">
+    <svg id="plot" viewBox="0 0 600 460" role="img" aria-label="The sample streets in Lagos, with a circle around the pin showing the search distance"></svg>
+    <p><label for="radius">Within <b id="km">5 km</b></label> <input id="radius" type="range" min="1" max="15" value="5"></p>
+    <pre><code>GET /api/search/properties/<span id="query"></span></code></pre>
+    <p id="found" role="status"></p>
+    <ol class="near" id="nearest"></ol>
+  </div>
+
   <h2>Made-up homes, real streets</h2>
   <p>A map is only convincing when the pins are in believable places. Random points would put some homes in a lagoon and others in empty bush.</p>
   <p>So the sample homes start from real residential streets in OpenStreetMap, across Lagos, Abuja, Port Harcourt, Ibadan, Enugu and Kano. The house numbers, prices and agents are invented. There are 101 homes, and they are the same on every fresh start, so a bug that shows up once can be found again.</p>
@@ -65,5 +75,6 @@ docker compose up --build</code></pre>
   <div class="go"><a href="https://github.com/eriteria/dreamdwelling">See the code on GitHub</a><a href="../#projects">Back to projects</a></div>
 </article>
 </main>
+<script src="demo.js"></script>
 </body>
 </html>
