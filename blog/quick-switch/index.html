@@ -28,10 +28,10 @@
 <article>
 <p class="when">December 2026</p>
 <p>People message and call each other on this app all day. It had to move to our new cloud, with its database and its files, and a long maintenance window was off the table.</p>
-<p>So I turned the job around. The data would move first, while everyone kept working, and the switch would come last.</p>
+<p>So I turned the job around. The data would move first, while everyone kept working. The switch would come last: nginx, at the front door, starts sending people to the new home.</p>
 
 <h2>Be the one who switches</h2>
-<p>Here's the whole idea in miniature. Send some messages, stop the worker, send a few more, start it again. When you're happy, make the switch. It takes exactly as long as the real one did.</p>
+<p>Here's the whole idea in miniature. Send some messages, stop the worker, send a few more, start it again. When you're happy, make the switch. It takes as long as the real one did, step by step.</p>
 <div class="demo" id="sync">
   <div class="sides">
     <div><h3>Old home <b id="oldCount">3</b></h3><ol id="old"></ol></div>
@@ -40,14 +40,14 @@
   </div>
   <p><button class="btn hot" id="send" type="button">Send a message</button> <button class="btn" id="worker" type="button">Stop the worker</button></p>
   <p class="tell" id="tell" role="status">The first copy is done, so both homes match.</p>
-  <ol id="steps"><li>Old app stops taking writes</li><li>Last changes arrive</li><li>ID counters line up</li><li>Traffic goes to the new home</li></ol>
+  <ol id="steps"><li>Old app stops <small>0.3 s</small></li><li>Last changes arrive <small>0.6 s</small></li><li>ID counters checked <small>1.5 s</small></li><li>nginx sends everyone to the new home <small>1.7 s</small></li></ol>
   <p><button class="btn" id="go" type="button">Make the switch</button> <output id="clock">0.0 s</output></p>
 </div>
-<p class="note">The total is the measured time. The split between the steps is for show.</p>
+<p class="note">These are the measured times of the final switch. The messages are made up.</p>
 
 <h2>Catch every write where it happens</h2>
-<p>First I copied the database across, which took under a minute. From then on, every change had to follow.</p>
-<p>A small trigger on each table writes the change into a list, in the same transaction as the change itself. This is the idea, simplified:</p>
+<p>The order matters here. The list of changes starts first, and only then do you copy the database. Our copy took under a minute, and anything written during it was already on the list.</p>
+<p>A small trigger on each table does the writing, in the same transaction as the change itself. This is the idea, simplified:</p>
 <pre><code>CREATE FUNCTION sync.capture() RETURNS trigger AS $$
 BEGIN
   INSERT INTO sync.changes (table_name, operation, row_data)
@@ -61,20 +61,35 @@ $$ LANGUAGE plpgsql;</code></pre>
 <h2>Try hard to break it</h2>
 <p>Before it went near real data, I attacked it on my own machine: ten busy sessions writing at once while I killed the worker 10 times, crashed it 20 times at the worst possible moment and cut the network.</p>
 <p class="three"><span><b>0</b> tables different at the end</span></p>
-<p>Then came a rehearsal on staging, with the real app on top. Every part had its turn there before it was trusted with the real thing.</p>
+<p>Then came a rehearsal on staging, with the app's real tables. Every row travelled through the list, and both sides matched.</p>
 
 <h2>Compare, then compare again</h2>
 <p>Every table was compared on both sides, over a million rows in all, and they were identical. The uploaded files got the same treatment.</p>
 
 <h2>The detail worth knowing</h2>
-<p>A database hands out IDs from counters. Copying rows doesn't move those counters, so the new database could offer number 501 when 501 is already taken. Lining up <em>every</em> counter, and checking each one, is its own step in the switch. If you take one thing from this post, take that.</p>
+<p>A database hands out IDs from counters. Copying rows doesn't move those counters, so the new database could offer number 501 when 501 is already taken. Some counters aren't even attached to the table they serve, so the usual lookup walks past them.</p>
+<p>That's why <em>every</em> counter gets lined up and checked in its own step, before any traffic moves. If you take one thing from this post, take that.</p>
+
+<h2>nginx opens the new door</h2>
+<p>People reached the app through nginx on the old server. I kept it there and gave it a new job: pass every request on to the new home.</p>
+<pre><code>location / {
+    proxy_pass https://new_home;
+    proxy_set_header Host       $host;
+    proxy_set_header X-Real-IP  $remote_addr;
+}</code></pre>
+<p>The new settings waited next to the old ones. The switch script points nginx at them, tests them and reloads:</p>
+<pre><code>ln -sfn sites-available/new-home sites-enabled/app
+nginx -t &amp;&amp; systemctl reload nginx</code></pre>
+<p>The address and the certificate stayed the same, so phones and browsers had nothing to learn and nobody had to sign in again. I had already tried the whole route through a second port, so the settings weren't new on the day.</p>
+<p>Calls took the same road the next day, in 1.3 seconds. The DNS record followed later, when nothing depended on it any more.</p>
 
 <h2>The recipe</h2>
 <ul>
-  <li>Copy first, while people work</li>
+  <li>Start the list, then copy, while people work</li>
   <li>Capture each change in the same transaction</li>
-  <li>Rehearse with the real app</li>
-  <li>Script the switch, so it runs the same way every time</li>
+  <li>Rehearse on staging</li>
+  <li>Script the switch, with a check and a way back at each step</li>
+  <li>Let nginx move the people, and leave DNS for later</li>
   <li>Keep the old side ready until the new one has proved itself</li>
 </ul>
 <div class="go"><a href="../one-road/">Next: Nobody cooks it twice</a><a href="../">All posts</a></div>

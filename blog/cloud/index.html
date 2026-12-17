@@ -33,7 +33,7 @@
 <h2>Decide first, install second</h2>
 <p>Most of a cloud can be changed later. A few choices are poured in concrete, so I settled those before touching an installer:</p>
 <dl>
-  <dt>Disks</dt><dd>Ceph, the storage layer, wants whole, empty disks of its own. The operating system lives somewhere else.</dd>
+  <dt>Disks</dt><dd>Ceph, the storage layer, needs empty space of its own. I kept the operating system small and set aside a large slice of every server's drive for Ceph.</dd>
   <dt>Networking</dt><dd>I picked OVN for the virtual networks. Changing that later means rebuilding the networking, so it's worth a proper think.</dd>
   <dt>GPUs</dt><dd>Handing a graphics card to one virtual machine starts with how the host boots. I prepared that early for the AI work.</dd>
   <dt>Roles</dt><dd>Every server does every job: control, compute and storage. An odd number of them keeps the databases and queues able to vote on who is in charge.</dd>
@@ -78,7 +78,7 @@
   <li>Use a GPU from inside a virtual machine</li>
   <li>Reboot a whole server on purpose</li>
 </ul>
-<p>In the reboot drills, the machines came back by themselves and the storage healed itself. Nobody typed a thing.</p>
+<p>The reboots came a few weeks later, with real work running on the cloud. The machines came back by themselves and the storage healed itself. Nobody typed a thing.</p>
 
 <h2>If you're about to build one</h2>
 <ul>

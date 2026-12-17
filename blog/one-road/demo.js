@@ -5,11 +5,11 @@
   const tell = text => { $("tell").textContent = text; };
   const CATCH = {
     test: [1, "The tests stopped it, soon after the push. Only the developer saw it, while it was still fresh in their mind."],
-    secret: [2, "The security scan found the password and stopped the change before it became part of an image."],
+    secret: [2, "The security scan found the password and stopped the change before it was deployed anywhere."],
     button: [4, "The machines were happy, but the inspector wasn't. QA spotted it on staging, and it went back to the station."],
     start: [6, "The check right after the deploy noticed, and the road put v1.4.0 back by itself. The database copy was there too, just in case."]
   };
-  const PASSED = ["Pushed from the developer's own branch.", "Every test passed.", "The security scan is clean.", "Cooked once: the image is built and on staging.", "QA approved it. This exact image is now v1.4.1.", "One person pressed deploy. The database was copied first.", "Checked and live. Nobody cooked it twice."];
+  const PASSED = ["Pushed from the developer's own branch.", "Every test passed.", "The security scan is clean.", "Cooked once: the image is built and on staging.", "QA approved it, so it gets a number: v1.4.1.", "One person pressed deploy. The database was copied first.", "Checked and live. Nobody cooked it twice."];
   let timer = 0;
 
   function reset() {
