@@ -36,13 +36,16 @@ nav a:hover{text-decoration:underline}
 .say{margin-block:auto;padding-block:32px}
 .hero h1{font-size:clamp(46px,6.4vw,84px);font-weight:900;letter-spacing:-.02em;line-height:1}
 .hero .role{font-size:20px;font-weight:600;color:var(--mint);margin-top:14px}
-.hero .what{font-size:21px;line-height:1.5;margin-top:22px;max-width:32ch}
+.hero .what{font-size:21px;line-height:1.5;margin-top:22px;max-width:38ch}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .btn{font:600 17px/1 "Red Hat Text",system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:8px;border:2px solid #fff;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:none;text-decoration:none;cursor:pointer}
 .btn:hover{background:#fff;color:var(--deep)}
 .btn.hot{background:var(--coral);border-color:var(--coral);color:#2b0f07}
 .btn.hot:hover{background:#ffa48b;border-color:#ffa48b;color:#2b0f07}
-#status{min-height:1.6em;margin-top:16px;color:#cfe6e6}
+.play{display:flex;align-items:baseline;gap:4px 14px;margin-top:22px;font-size:16px;color:#cfe6e6}
+.play button{flex:none;font:inherit;font-weight:600;color:var(--mint);background:none;border:0;padding:8px 0;white-space:nowrap;text-decoration:underline dashed 1px;text-underline-offset:5px;cursor:pointer}
+.play button:hover{color:#fff}
+#status{min-height:3.2em}
 .racks{position:absolute;inset:0 0 0 auto;width:56%;height:100%}
 .rack{--led:var(--mint)}
 .rack.down{--led:var(--coral)}
