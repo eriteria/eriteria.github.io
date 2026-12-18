@@ -202,6 +202,25 @@
   </div>
 </section>
 
+<section class="band" id="home-lab">
+  <div class="in">
+    <h2>The same incident, for real</h2>
+    <div class="main">
+      <figure>
+        <a href="https://github.com/eriteria/home-lab"><img src="images/home-lab.webp" width="1280" height="821" loading="lazy" alt="A Grafana dashboard during the drill: checkout time jumps from almost nothing to nearly five seconds, then drops back once the index is restored"></a>
+        <figcaption>The dashboard during a drill: the index goes, checkout slows, the fix brings it back</figcaption>
+      </figure>
+      <div>
+        <h3>Home lab</h3>
+        <p>The game's first incident also runs in my home lab. One command builds two virtual machines: a small shop with its database, and the monitoring that watches it.</p>
+        <p>Another command takes away an index. Checkout slows from 0.02 seconds to nearly 5 while the CPU graph stays calm, the alert fires within 80 seconds, and a slow log line leads straight to the query that took the time.</p>
+        <p class="with">OpenTofu, Ansible, Docker, Prometheus, Loki, Tempo, Grafana, GitHub Actions</p>
+        <div class="go"><a href="https://github.com/eriteria/home-lab">See the code</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="band field" id="skills">
   <div class="in">
     <h2>What I can do</h2>
